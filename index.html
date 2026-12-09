@@ -34,13 +34,14 @@ input[type=text]{font:inherit;background:#0a0b14;color:var(--tx);border:3px soli
 ul.rules{margin:0;padding-left:18px}ul.rules li{margin:5px 0;font-weight:normal;font-size:13px}ul.rules b{color:var(--warn)}
 #credit{max-width:640px;margin:0 auto;padding:4px 10px 14px;text-align:center;font-size:9px;line-height:1.3;color:#6f7296;font-weight:normal;letter-spacing:.3px}
 .dhead{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px}.dhead .track{flex:1;min-width:40px}.dhead b{min-width:38px;text-align:right}.dhead .arr{font-style:normal;flex:none;width:24px;height:24px;line-height:20px;text-align:center;font-size:13px;background:var(--warn);color:#000;border:3px solid #000;box-shadow:2px 2px 0 #000}.dcard{padding:8px 10px;cursor:pointer}.dcard .chips{margin-top:8px}
+.pair{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style></head><body><div id="app"></div><div id="credit">По мотивам аспирантуры Маши Чиб: @ChibisovaM</div>
 <script>
 const MONTHS=["Сентябрь","Октябрь","Ноябрь","Декабрь","Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август"];
 const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
 const rnd=()=>Math.random();
 const TOTAL=48,RENT={dorm:760,apt:30000},STIP=10000,KAF=20000,LIVING=6000,VISITS=6;
-const COOK=6000,COOKFOOD=45,CANTEEN=4500,PARIS_OPEN=350000,PARIS_COST=30000,WEDDING=300000,WEDDING_OPEN=350000,WED_GIFT=100000,SPOUSE_INC=30000,SPOUSE_COST=12000;
+const COOK=6000,COOKFOOD=45,CANTEEN=9000,PARIS_OPEN=350000,PARIS_COST=30000,WEDDING=300000,WEDDING_OPEN=350000,WED_GIFT=100000,SPOUSE_INC=30000,SPOUSE_COST=12000;
 const TPAY=[78000,130000,210000,320000],TNAME=["стажёр","джун","мидл","сеньор"],TREQ=4,MSUPAY=[15000,25000,40000],MNAME=["техник 1 категории","ведущий специалист","начальник отдела"],MSUREQ=1;
 const D={expFail:.5,writeBase:1.7,pubBase:.05,docRet1:.7,docRet2:.5,defCap:.85,docWait:8};
 const GTA_LINES=[
@@ -87,6 +88,7 @@ const prod=()=>S.dir?.9:1;
 const alcPen=()=>S.alc>60?.25:S.alc>45?.12:0;
 const alcTone=()=>S.alc>=10&&S.alc<=35;
 const partnerW=()=>S.g==="m"?"девушкой":"парнем";
+const dateCost=()=>S.g==="m"?3000:1500;
 const partnerN=()=>S.g==="m"?"девушка":"парень";
 const corpTime=()=>S.m%12===3||S.m%12===4;
 const tLevel=()=>S.career>=55?3:S.career>=28?2:S.career>=10?1:0;
@@ -144,14 +146,14 @@ life:[
    S.money-=parisCost();S.mood=100;S.energy=clamp(S.energy+30);S.paris=1;say("🗼 Неделя в Париже! Круассаны, Лувр, Эйфелева башня. Настроение на максимуме. На память остался красный берет.")}},
  {sc:"home",n:"Готовить самому",get d(){return"−"+fmt(COOK)+" ₽, 🍲++, ⚡−, раз в неделю"},c:()=>S.cookT!==S.t&&S.food<80&&S.energy>10&&S.money>=COOK,f:()=>{
    S.cookT=S.t;S.energy-=8;
-   if(S.house==="dorm"&&rnd()<.2){S.mood-=3;say("🍳 Общая кухня в ГЗ занята соседями. Постоял(а) в очереди и ушёл(ушла) ни с чем.");return}
+   if(S.house==="dorm"&&rnd()<.08){S.mood-=3;say("🍳 Общая кухня в ГЗ занята соседями. Постоял(а) в очереди и ушёл(ушла) ни с чем.");return}
    S.money-=COOK;S.food+=COOKFOOD;S.mood+=2;say("🍳 Приготовил(а) еды на несколько дней. Дёшево и вкусно, но времени и сил требует.")}},
- {sc:"fiz",n:"Столовая на физфаке",get d(){return"−"+fmt(CANTEEN)+" ₽ (неделя обедов), 🍲+"},c:()=>S.money>=CANTEEN,f:()=>{S.money-=CANTEEN;S.food+=15;S.mood+=4;say("🍲 Неделя обедов в столовой: ~650 ₽ за обед. Быстро, но дорого и еды на один раз.")}},
+ {sc:"fiz",n:"Столовая на физфаке",get d(){return"−"+fmt(CANTEEN)+" ₽ (неделя обедов, дороже готовки), 🍲++"},c:()=>S.money>=CANTEEN,f:()=>{S.money-=CANTEEN;S.food+=COOKFOOD;S.mood+=4;say("🍲 Неделя обедов в столовой, около 650 ₽ за обед. Сытно, но дороже, чем готовить самому.")}},
  {sc:"home",n:"Спать",d:"⚡++",c:()=>true,f:()=>{S.energy+=50+(S.house==="apt"?10:0);S.food-=3;S.mood+=2;say(S.house==="apt"?"😴 Выспался(лась) в тишине квартиры.":"😴 Поспал(а) в ГЗ, стараясь не слышать соседей.")}},
  {sc:"gz",n:"Прогулка с друзьями у ГЗ",d:"настроение +, −700 ₽",c:()=>S.energy>5&&S.money>=700,f:()=>{S.money-=700;S.energy-=5;S.mood+=18;S.food-=3;S.friends+=15;say("🌳 Погуляли у ГЗ. Вышел(ла) из лаборатории и вспомнил(а), что мир существует.")}},
  {sc:"home",n:"Играть в ГТА 6 / сериал",d:"настроение +, история или инсайт в журнале",c:()=>S.energy>3,f:()=>{S.mood+=12;S.energy-=3;S.food-=2;say(gameLine())}},
  {sc:"gz",n:"Пробежка по Воробьёвым горам",d:"настроение +, алкоголь −, ⚡−−",c:()=>S.energy>10,f:()=>{S.energy-=10;S.mood+=8;S.food-=6;S.alc=Math.max(0,S.alc-6);say("🏃 Пробежался(лась) по Воробьёвым горам. Голова чище.")}},
- {sc:"bar",n:"Братья Крафт с друзьями",d:"настр. ++, алкоголь +10, −1500 ₽, шанс на плюшки",c:()=>S.money>=1500&&S.energy>3,f:()=>{S.money-=1500;S.energy-=5;S.food+=8;S.drank=1;S.alc+=10;
+ {sc:"bar",pair:1,n:"Братья Крафт с друзьями",d:"настр. ++, алкоголь +10, −1500 ₽, шанс на плюшки",c:()=>S.money>=1500&&S.energy>3,f:()=>{S.money-=1500;S.energy-=5;S.food+=8;S.drank=1;S.alc+=10;
    if(S.alc>60){S.mood+=8;S.energy-=10;S.boss-=2;S.friends+=10;say("🍻 В Братьях Крафт перебрал(а). Друзья вели до дома, наутро стыдно.")}
    else if(S.friends<=20){S.mood+=8;S.friends+=20;say("🍺 Друзья пришли, но дуются, что ты пропал(а). Посидели натянуто, зато помирились.")}
    else{S.mood+=20;S.friends+=30;const r=rnd();
@@ -159,14 +161,14 @@ life:[
     else if(r<.55){S.boss+=4;say("🤝 В Братьях Крафт встретил(а) знакомого из диссовета. Лояльность +4")}
     else if(r<.75){S.sk.speech+=1.2;say("🗣 Душевно поболтали за пивом. Речь +")}
     else say("🍺 Вечер в Братьях Крафт с друзьями. Отлично посидели.")}}},
- {sc:"bar",get n(){return S.partner?"Свидание с "+partnerW():"Познакомиться с "+partnerW()},get d(){return S.partner?"отношения ++, настр. +, −4000 ₽":"шанс, −1500 ₽"},
-   c:()=>S.energy>5&&S.money>=(S.partner?4000:1500),f:()=>{
-   if(S.partner){S.money-=4000;S.energy-=5;S.love+=35;S.mood+=20;S.food+=6;say("❤️ Свидание удалось. Отношения крепнут.")}
+ {sc:"home",n:"Выпить в одиночку",d:"настр. +, алкоголь +10, −700 ₽",c:()=>S.money>=700,f:()=>{S.money-=700;S.mood+=16;S.alc+=10;S.energy-=5;S.drank=1;say("🥃 Тихий вечер с бутылкой. Стало легче... ненадолго.")}},
+ {sc:"bar",get n(){return S.partner?"Свидание с "+partnerW():"Познакомиться с "+partnerW()},get d(){return S.partner?"отношения ++, настр. +, −"+fmt(dateCost())+" ₽":"шанс, −1500 ₽"},
+   c:()=>S.energy>5&&S.money>=(S.partner?dateCost():1500),f:()=>{
+   if(S.partner){S.money-=dateCost();S.energy-=5;S.love+=35;S.mood+=20;S.food+=6;say("❤️ Свидание удалось. Отношения крепнут.")}
    else{S.money-=1500;S.energy-=5;const p=.35+S.sk.speech/300+(S.friends>40?.1:0);
     if(rnd()<p){S.partner=1;S.love=60;S.pt=0;S.mood+=15;say("💘 Познакомился(лась) с "+partnerW()+". Кажется, это взаимно!")}else{S.mood-=3;say("🙈 Знакомство не задалось. Бывает.")}}}},
  {sc:"gz",n:"💍 Предложить пожениться",get d(){return"нужен баланс ≥"+fmt(WEDDING_OPEN)+" ₽, отношения ≥80, 3 месяца вместе. Свадьба −"+fmt(WEDDING)+" ₽, подарки +"+fmt(WED_GIFT)+" ₽"},vis:()=>S.partner&&!S.married,c:()=>S.partner&&!S.married&&S.love>=80&&S.pt>=12&&S.money>=WEDDING_OPEN&&S.energy>5,f:()=>{
    S.money-=WEDDING;S.money+=WED_GIFT;S.married=1;S.love=100;S.mood=clamp(S.mood+30);S.energy-=5;say("💍 Вы поженились! Свадьба обошлась в "+fmt(WEDDING)+" ₽, гости подарили "+fmt(WED_GIFT)+" ₽, на пальце появилось кольцо. Теперь каждый месяц от "+(S.g==="m"?"жены":"мужа")+" +"+fmt(SPOUSE_INC)+" ₽, из них "+fmt(SPOUSE_COST)+" ₽ уходит на расходы партнёра.")}},
- {sc:"home",n:"Выпить в одиночку",d:"настр. +, алкоголь +10, −700 ₽",c:()=>S.money>=700,f:()=>{S.money-=700;S.mood+=16;S.alc+=10;S.energy-=5;S.drank=1;say("🥃 Тихий вечер с бутылкой. Стало легче... ненадолго.")}},
  {sc:"apt",n:"Переехать в квартиру с друзьями",d:"залог −30000 ₽, аренда 30000/мес",c:()=>S.house==="dorm"&&S.money>=30000,f:()=>{S.money-=30000;S.house="apt";S.mood+=5;S.friends+=10;say("🏢 Переехал(а) из ГЗ к друзьям в квартиру. Тишина и своя кухня!")}},
  {sc:"gz",n:"Вернуться в общежитие ГЗ",d:"аренда 760 ₽/мес",c:()=>S.house==="apt",f:()=>{S.house="dorm";say("🏛 Вернулся(лась) в ГЗ. Деньги сэкономлены, нервы нет.")}},
  {sc:"bar",n:"Новогоднее пиво с коллегами из лабы",d:"только декабрь–январь, раз в год, −3500 ₽",rare:1,c:()=>corpTime()&&!S.corp[Math.floor(S.m/12)]&&S.money>=3500&&S.energy>3,f:()=>{
@@ -227,6 +229,8 @@ function monthly(){
  S.money+=inc-out;
  say("📅 "+MONTHS[S.m%12]+": "+txt+"; "+(S.house==="apt"?"аренда":"общежитие")+" −"+fmt(rent)+" ₽, быт и транспорт −"+fmt(LIVING)+" ₽");
  if(S.m%12===0&&S.m>0)say("🎉 Начался "+year()+"-й год аспирантуры.");
+ if(S.m%12===3&&!S.corp[Math.floor(S.m/12)])say("🎄 Наступил декабрь: до конца января можно сходить с коллегами из лабы на новогоднее пиво (вкладка «Жизнь», под пунктиром).");
+ if(S.m%12===4&&!S.corp[Math.floor(S.m/12)])say("🎄 Январь: последний шанс сходить на новогоднее пиво с коллегами из лабы. Иначе в феврале обидятся.");
  if(S.dirAt===S.m&&!S.dir){S.dir=1;say("🏢 Ваш научрук стал директором филиала. Времени на вас у него теперь меньше, продуктивность чуть упала. Зато один раз он сможет отмазать тебя от отчисления.")}
  if(S.m%12===5&&!S.corp[Math.floor(S.m/12)]){S.colOff=1;S.boss-=5;S.mood-=5;say("🍺 Ты не пошёл(пошла) с коллегами из лабы на Новый год. Они обиделись: помогать с установкой не спешат, эксперименты ломаются чаще.")}
  chk();
@@ -454,7 +458,7 @@ function render(){
  if(S.docs===2)h+=`<div class="card"><button class="big c" style="width:100%" onclick="defend()">🎓 ИДТИ НА ЗАЩИТУ В ДИССОВЕТ</button></div>`;
  h+=`<div class="tabs">${Object.keys(T).map(k=>`<button class="${S.tab==k?"on":""}" onclick="S.tab='${k}';render()">${T[k]}</button>`).join("")}</div><div class="grid">`;
  const list=A[S.tab];
- list.forEach((a,i)=>{if(!a.rare&&(!a.vis||a.vis()))h+=btn(a,i)});
+ for(let i=0;i<list.length;i++){const a=list[i];if(a.rare||(a.vis&&!a.vis()))continue;if(a.pair&&list[i+1]){h+=`<div class="pair">${btn(a,i)}${btn(list[i+1],i+1)}</div>`;i++}else h+=btn(a,i)}
  const rare=list.map((a,i)=>[a,i]).filter(p=>p[0].rare&&(!p[0].vis||p[0].vis()));
  if(rare.length){h+=`<div class="sep"></div>`;rare.forEach(p=>h+=btn(p[0],p[1]))}
  h+=`</div><div style="margin-top:12px;display:flex;gap:8px;align-items:center"><button onclick="if(confirm('Сбросить игру?'))reset()" style="font-size:12px">↺ сброс</button><button onclick="S.cheat=!S.cheat;render()" style="font-size:10px;padding:4px 8px;opacity:.7">читы</button></div>`;
