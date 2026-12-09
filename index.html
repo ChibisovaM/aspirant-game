@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Аспирант физфака: дожить до кандидата</title>
+<style>
+:root{--bg:#0e0f1a;--card:#1a1c2e;--tx:#f0f0ff;--mut:#9a9cc0;--ac:#6ea8ff;--ok:#58e08a;--bad:#ff5a6e;--warn:#ffcc4d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.35 "Courier New",Courier,monospace;font-weight:bold;
+ background-image:linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px);background-size:8px 8px}
+#app{max-width:640px;margin:auto;padding:10px}
+h1{font-size:17px;margin:4px 0 8px;text-transform:uppercase;letter-spacing:1px;color:var(--warn);text-shadow:2px 2px 0 #000}
+h2{font-size:13px;margin:0 0 6px;color:var(--warn);text-transform:uppercase}
+.card{background:var(--card);border:3px solid #000;box-shadow:4px 4px 0 #000,inset 0 0 0 2px #3a3d62;padding:10px;margin-bottom:12px}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+#scene,#scene2{width:100%;border:3px solid #000;box-shadow:4px 4px 0 #000}
+.row{display:flex;gap:10px;align-items:center}
+.top{display:flex;justify-content:space-between;flex-wrap:wrap;color:var(--mut);font-size:12px;margin-bottom:4px}
+.bar{margin:4px 0}.bar span{display:flex;justify-content:space-between;font-size:12px}
+.track{height:12px;background:#0a0b14;border:2px solid #000;box-shadow:inset 0 0 0 1px #3a3d62}
+.fill{height:100%;background-image:repeating-linear-gradient(90deg,transparent 0 5px,#0006 5px 6px)}
+.low .fill{animation:bl .6s steps(2) infinite}@keyframes bl{50%{opacity:.35}}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:inherit;background:#2c3050;color:var(--tx);border:3px solid #000;box-shadow:3px 3px 0 #000,inset 0 0 0 2px #4b507e;padding:8px;text-align:left;cursor:pointer}
+button:hover:not(:disabled){background:#3d4378}button:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+button:disabled{opacity:.35;cursor:not-allowed}button small{display:block;color:var(--mut);font-size:11px;font-weight:normal}
+button.secret{background:#7a2a3a;box-shadow:3px 3px 0 #000,inset 0 0 0 2px #ff8aa0;grid-column:1/-1}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}.tabs button{padding:6px 10px;text-align:center}.tabs .on{background:var(--warn);color:#000}
+.chips{display:flex;flex-wrap:wrap;gap:5px;font-size:12px}.chip{background:#0a0b14;border:2px solid #000;padding:2px 6px}
+#log{max-height:150px;overflow:auto;font-size:12px;color:var(--mut)}#log div{margin:2px 0;font-weight:normal}#log div:first-child{color:var(--tx);font-weight:bold}
+input[type=text]{font:inherit;background:#0a0b14;color:var(--tx);border:3px solid #000;padding:7px;width:100%}
+.sel{outline:3px solid var(--warn)}.c{text-align:center}.big{background:var(--ok);color:#000;text-align:center}
+.slotdots span{display:inline-block;width:10px;height:10px;border:2px solid #000;background:#333;margin-right:3px}.slotdots .f{background:var(--warn)}
+.sep{grid-column:1/-1;border-top:3px dashed #3a3d62;margin:4px 0}
+ul.rules{margin:0;padding-left:18px}ul.rules li{margin:5px 0;font-weight:normal;font-size:13px}ul.rules b{color:var(--warn)}
+</style></head><body><div id="app"></div>
+<script>
+const MONTHS=["Сентябрь","Октябрь","Ноябрь","Декабрь","Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август"];
+const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
+const rnd=()=>Math.random();
+const TOTAL=48,RENT={dorm:760,apt:30000},STIP=10000,KAF=20000,LIVING=6000,VISITS=6;
+const COOK=6000,COOKFOOD=45,CANTEEN=4500,PARIS_OPEN=350000,PARIS_COST=30000,WEDDING=300000,WEDDING_OPEN=350000,WED_GIFT=100000,SPOUSE_INC=30000,SPOUSE_COST=12000;
+const TPAY=[78000,130000,210000,320000],TNAME=["стажёр","джун","мидл","сеньор"],TREQ=4,MSUPAY=[15000,25000,40000],MNAME=["техник 1 категории","ведущий специалист","начальник отдела"],MSUREQ=1;
+const D={expFail:.5,writeBase:1.7,pubBase:.05,docRet1:.7,docRet2:.5,defCap:.85,docWait:8};
+const GTA_LINES=[
+ "🎮 В ГТА 6 Люсия выходит из тюрьмы Леониды и решает начать новую жизнь. Ты тоже вышел(ла) из лаборатории. Почти одно и то же.",
+ "🎮 Джейсон Дюваль возит запрещёнку для Брайана Хедера в обмен на крышу над головой. Типичный аспирант за комнату в общаге.",
+ "🎮 Джейсон и Люсия берутся за «лёгкое дело», которое идёт наперекосяк и превращается в заговор на весь штат Леонида. Знакомое чувство перед предзащитой.",
+ "🎮 Кэл Хэмптон сидит дома, слушает переговоры береговой охраны и верит интернету. Классический коллега, который «читал в чатах».",
+ "🎮 Рауль Баутиста собирает команду на ограбление банка и долго проверяет новичков. Ровно так научрук берёт людей в лабораторию.",
+ "🎮 Люсия в ГТА 6 копит деньги, чтобы переехать из захолустья в Вайс-Сити. Ты тоже копишь, только на Париж.",
+ "🎮 Буби Айк в Вайс-Сити строит империю из недвижимости, клубов и лейбла Only Raw Records. Диссертация куда скромнее, но звучит скучнее.",
+ "🎮 В ГТА 6 Вайс-Сити — это Флорида в мире Леониды, полный неона и туристов. За окном ГЗ — слякоть и серый ноябрь.",
+ "🎮 Dre'Quan и рэп-дуэт Real Dimez пробиваются на лейбл, а ты пробиваешься в Scopus. Шансов примерно поровну.",
+ "🎮 Люсия и Джейсон в ГТА 6 держатся друг за друга, потому что рассчитывать больше не на кого. У тебя это называется «научрук и коллеги».",
+ "🎮 В ГТА 6 герои собирают деньги на жильё и переезд: сначала на аренду, потом на город мечты. Привет, ипотека, привет, аспирантская стипендия."];
+const SERIES_LINES=[
+ "📺 «Во все тяжкие»: Уолтер Уайт гордится чистотой продукта. Инсайт: качество результата важнее скорости. Особенно если речь о диссертации.",
+ "📺 «Теория большого взрыва»: Шелдон расписывает всё по графику. Инсайт: расписание — полдела, второе полдела — не ругаться с соседями.",
+ "📺 «Доктор Хаус»: Хаус считает, что пациенты врут. Инсайт: рецензенты думают так же об авторах, поэтому ссылайся на источники.",
+ "📺 «Кремниевая долина»: стартап случайно нашёл лучший побочный продукт, чем планировал. Инсайт: странный эксперимент иногда важнее основного.",
+ "📺 «Шерлок»: дедукция начинается с внимательного взгляда. Инсайт: сначала посмотри на сырые данные, потом строй теории.",
+ "📺 «Чернобыль»: главный урок сериала в том, что данные нельзя подгонять под удобный результат. Серьёзный совет и для твоей главы.",
+ "📺 «Офис»: собрание, которое могло быть письмом. Инсайт: твой научрук тоже иногда хочет написать «давай в чате».",
+ "📺 «Тед Лассо»: советует быть как золотая рыбка и быстро забывать неудачи. Ревьюер №2 это не одобрил бы, но тебе полезно.",
+ "📺 «Секретные материалы»: правда где-то рядом. Инсайт: нужный параметр тоже где-то рядом, просто в другом файле.",
+ "📺 «Рик и Морти»: гениальный учёный без тормозов приводит к хаосу. Инсайт: хороший научрук — это тормоза, а не мотор.",
+ "📺 «Игра в кальмара»: на первом этапе отсеивают почти всех. Знакомо? Это конкурс в аспирантуру, а потом защита в срок."];
+function gameLine(){const L=rnd()<.5?GTA_LINES:SERIES_LINES;return L[Math.floor(rnd()*L.length)]}
+function fresh(){return{stage:"start",g:null,name:"",house:null,m:0,wk:0,ac:0,skip:0,drank:0,t:0,lastEng:0,engVisits:0,dir:0,dirUsed:0,dirAt:(rnd()<.10?8+Math.floor(rnd()*28):-1),cookT:-1,
+ partner:0,love:0,pt:0,married:0,friends:70,corp:{},colOff:0,fw:0,lw:0,
+ job:"",career:0,shifts:0,parisOpen:0,parisFree:0,paris:0,docs:0,docT:0,returns:0,book:0,cheat:0,
+ energy:75,mood:70,food:70,boss:50,alc:0,money:30000,
+ sk:{science:10,writing:10,english:20,phil:10,speech:10},
+ diss:0,data:0,pubs:0,conf:0,reports:0,exams:{phil:0,eng:0,spec:0},pre:0,
+ over:null,tab:"work",scene:"gz",log:["Ты поступил(а) в аспирантуру физфака МГУ. Впереди 4 года. Цель — дожить до кандидата наук."]}}
+let S=null;try{S=JSON.parse(localStorage.getItem("asp_fiz7")||"null")}catch(e){}
+if(!S)S=fresh();
+const save=()=>{try{localStorage.setItem("asp_fiz7",JSON.stringify(S))}catch(e){}};
+const say=t=>{S.log.unshift(t);S.log=S.log.slice(0,40)};
+const examsDone=()=>S.exams.phil&&S.exams.eng&&S.exams.spec;
+const reqOK=()=>examsDone()&&S.pubs>=3&&S.diss>=95&&S.reports>=3&&S.conf>=2&&S.pre;
+const year=()=>Math.min(4,Math.floor(S.m/12)+1);
+const home=()=>S.house==="apt"?"apt":"gz";
+const prod=()=>S.dir?.9:1;
+const alcPen=()=>S.alc>60?.25:S.alc>45?.12:0;
+const alcTone=()=>S.alc>=10&&S.alc<=35;
+const partnerW=()=>S.g==="m"?"девушкой":"парнем";
+const partnerN=()=>S.g==="m"?"девушка":"парень";
+const corpTime=()=>S.m%12===3||S.m%12===4;
+const tLevel=()=>S.career>=55?3:S.career>=28?2:S.career>=10?1:0;
+const mLevel=()=>S.career>=26?2:S.career>=10?1:0;
+const parisCost=()=>S.parisFree?0:PARIS_COST;
+const fmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g," ");
+function alcLabel(){const a=S.alc;return a<10?"трезв":a<=35?"лёгкий тонус":a<=45?"хмель":a<=60?"тяга":a<=80?"похмелье":"зависимость"}
+function chk(){if(!S.parisOpen&&S.money>=PARIS_OPEN){S.parisOpen=1;say("🗼 Накоплено "+fmt(PARIS_OPEN)+" ₽! В разделе «Жизнь» открылась секретная кнопка: «Слетать в Париж».")}}
+
+function exam(k,sk,th,name){S.energy-=12;S.food-=5;if(k==="eng")S.lastEng=S.t;
+ const p=clamp((S.sk[sk]-th)/30+.5-alcPen()/2,.05,.95);
+ if(rnd()<p){S.exams[k]=1;S.mood+=14;say("🎓 "+name+": сдано!")}else{S.mood-=8;S.boss-=1;say("📛 "+name+": пересдача. Комиссия была строга.")}}
+const A={
+work:[
+ {sc:"fiz",n:"Эксперимент на установке",d:"данные +, ⚡−−",c:()=>S.energy>15,f:()=>{S.energy-=15;S.mood-=3;S.food-=4;
+   if(rnd()<D.expFail+alcPen()+(S.colOff?.1:0)){S.mood-=5;say("🔧 Установка на физфаке опять сломалась"+(S.colOff?" (коллеги из лабы дуются и не помогают)":S.alc>45?" (или руки дрожат?)":"")+". Данных нет.")}
+   else{const g=(3+S.sk.science/15)*prod();S.data+=g;S.sk.science+=.6;say("🔬 Эксперимент удался: данных +"+g.toFixed(1))}}},
+ {sc:"fiz",n:"Писать главу диссертации",d:"текст + (нужны данные), ⚡−−",c:()=>S.energy>15&&S.diss<100&&S.data*1.5+5>S.diss,f:()=>{S.energy-=15;S.mood-=4;S.food-=4;
+   const g=(D.writeBase+S.sk.writing/20)*(S.alc>45?.8:1)*prod();S.diss=clamp(S.diss+g);S.sk.writing+=.6;say("📄 Диссертация: +"+g.toFixed(1)+"%"+(S.alc>45?" (мысли разбегаются)":""))}},
+ {sc:"fiz",n:"Читать статьи по своей теме",d:"наука +, английский +, ⚡−",c:()=>S.energy>8,f:()=>{S.energy-=8;S.mood-=2;S.food-=3;S.sk.science+=.8;S.sk.english+=.5;say("📚 Прочитал(а) пачку статей. Появилась идея.")}},
+ {sc:"fiz",n:"Сделать что-то через ИИ",d:"50/50: польза или галлюцинации, ⚡−",c:()=>S.energy>6,f:()=>{S.energy-=6;S.mood-=1;S.food-=2;
+   if(rnd()<.5){if(rnd()<.5){S.data+=3;say("🤖 ИИ помог обработать данные: данных +3")}else{S.diss=clamp(S.diss+3);say("🤖 ИИ накидал черновик главы: диссертация +3%")}}
+   else{S.data=Math.max(0,S.data-3);S.boss-=3;S.mood-=4;say("🤖 ИИ выдумал несуществующие ссылки, научрук заметил. Данных −3, лояльность −3")}}},
+ {sc:"fiz",n:"Писать статью в журнал ВАК/Scopus",d:"публикация (шанс), ⚡−−−",c:()=>S.energy>20&&S.pubs<3&&S.data>=10*(S.pubs+1),f:()=>{S.energy-=20;S.mood-=5;S.food-=5;S.sk.writing+=.7;
+   const p=D.pubBase+S.sk.writing/220+S.sk.english/320+S.boss/450-alcPen()*.6;
+   if(rnd()<p){S.pubs++;S.mood+=16;say("📑 Статью приняли! Публикаций: "+S.pubs+"/3")}else{S.mood-=6;say("📝 Ревьюер №2: «переделайте всё».")}}},
+ {sc:"fiz",n:"К научруку на кафедру",d:"лояльность ±, ⚡−",c:()=>S.energy>6,f:()=>{S.energy-=6;S.food-=3;
+   if(S.diss+S.data>12&&rnd()<(S.dir?.5:.7)){S.boss+=(S.dir?6:9);S.mood+=2;say("🤝 Научрук доволен прогрессом.")}else{S.boss-=1;S.mood-=3;say(S.dir?"❓ Научрук отвечает на бегу: «давайте в следующий раз, я в филиале».":"❓ «Где результаты?» — спросил научрук.")}}},
+ {sc:"fiz",n:"Годовой отчёт на аттестации",d:"раз в год, нужно 3, ⚡−−",rare:1,c:()=>S.energy>12&&S.reports<Math.min(3,year())&&S.data>=5,f:()=>{S.energy-=12;S.mood-=4;S.food-=4;S.reports++;S.boss+=6;say("📋 Аттестация пройдена. Отчётов: "+S.reports)}},
+ {sc:"fiz",n:"Предзащита на кафедре",d:"диссер ≥80%, 2 статьи, 1 конф., ⚡−−",rare:1,c:()=>!S.pre&&S.energy>15&&S.diss>=80&&S.pubs>=2&&S.conf>=1,f:()=>{S.energy-=15;S.mood-=5;
+   const p=clamp(.35+S.boss/200+S.sk.speech/250-alcPen()/2,.2,.9);
+   if(rnd()<p){S.pre=1;S.mood+=15;S.boss+=5;say("✅ Предзащита пройдена! Кафедра рекомендует к защите.")}else{S.mood-=10;S.boss-=3;say("❌ Предзащита: «доработать главы 3 и 4».")}}},
+ {sc:"fiz",n:"Подать документы в диссовет",rare:1,get d(){return S.docs===1?"на рассмотрении, осталось ~"+Math.max(0,D.docWait-(S.t-S.docT))+" нед.":S.docs===2?"приняты, можно защищаться":"нужно всё: экзамены, 3 статьи, диссер ≥95%, отчёты, конф., предзащита"},
+   c:()=>!S.docs&&reqOK()&&S.energy>8,f:()=>{S.energy-=8;S.mood-=4;S.docs=1;S.docT=S.t;say("🗂 Документы поданы в диссертационный совет. Рассмотрение займёт около двух месяцев.")}}],
+study:[
+ {sc:"fiz",n:"Ботать спецдисциплину",d:"наука +, ⚡−−",c:()=>S.energy>10,f:()=>{S.energy-=10;S.mood-=3;S.food-=3;S.sk.science+=1.3;say("🧠 Разобрал(а) пару билетов по спецдисциплине. Теорфиз смотрит с укором.")}},
+ {sc:"fiz",n:"Ходить на английский",get d(){return"занятия "+S.engVisits+"/"+VISITS+" для допуска, английский +, ⚡−"},c:()=>S.energy>8,f:()=>{S.energy-=8;S.mood-=1;S.food-=3;S.sk.english+=1.3;S.lastEng=S.t;S.engVisits++;say("🇬🇧 Сходил(а) на занятие к англичанке ("+S.engVisits+"/"+VISITS+"). Выучил(а) 30 слов.")}},
+ {sc:"fiz",n:"История и философия науки",d:"философия +, ⚡−",c:()=>S.energy>8,f:()=>{S.energy-=8;S.mood-=3;S.food-=3;S.sk.phil+=1.4;say("🤔 Поппер, Кун, Лакатос смешались в голове.")}},
+ {sc:"fiz",n:"Конференция «Ломоносов» (Физфак)",d:"бесплатно, но −5 науки (нужно ≥15), ⚡−−",c:()=>S.energy>12&&S.sk.science>=15,f:()=>{S.energy-=12;S.sk.science-=5;S.food-=4;S.sk.speech+=1.5;
+   if(rnd()<.5+S.sk.speech/200+(alcTone()?.08:0)-alcPen()){S.conf++;S.mood+=10;S.sk.science+=2;say("🎤 Доклад на «Ломоносове» зашёл. Апробация: "+S.conf)}else{S.mood-=3;say("🎤 Вопросов не было. Это хорошо или плохо?")}}},
+ {sc:"fiz",n:"Сдать философию науки",d:"шанс зависит от навыка",rare:1,c:()=>!S.exams.phil&&S.energy>12,f:()=>exam("phil","phil",40,"Философия науки")},
+ {sc:"fiz",n:"Сдать английский",rare:1,get d(){return S.engVisits>=VISITS?"шанс зависит от навыка":"нужен допуск: занятия "+S.engVisits+"/"+VISITS},c:()=>!S.exams.eng&&S.energy>12&&S.engVisits>=VISITS,f:()=>exam("eng","english",45,"Английский язык")},
+ {sc:"fiz",n:"Сдать спецдисциплину",d:"шанс зависит от навыка",rare:1,c:()=>!S.exams.spec&&S.energy>12,f:()=>exam("spec","science",40,"Спецдисциплина")}],
+job:[
+ {sc:"home",n:"Подработать репетитором",d:"+6000 ₽ (3 урока по ~2000), речь +, ⚡−−",c:()=>S.energy>12,f:()=>{S.energy-=12;S.mood-=3;S.food-=4;S.money+=6000;S.sk.speech+=.6;say("👩‍🏫 Провёл(а) три урока по физике. +6 000 ₽")}},
+ {sc:"office",n:"Пойти работать в Т-банк",d:"собеседование: нужен английский ≥25",vis:()=>!S.job,c:()=>!S.job&&S.energy>10&&S.sk.english>=25,f:()=>{S.energy-=10;S.food-=3;
+   const p=.35+(S.sk.english+S.sk.writing)/400;
+   if(rnd()<p){S.job="t";S.career=0;S.shifts=0;S.mood+=8;say("💛 Тебя взяли в Т-банк стажёром-аналитиком. Зарплата "+fmt(TPAY[0])+" ₽, нужно "+TREQ+" смены в месяц.")}else{S.mood-=4;say("📩 Собеседование в Т-банк не прошёл(ла). «Мы вам перезвоним».")}}},
+ {sc:"office",get n(){return"Смена в Т-банке"},get d(){return TNAME[tLevel()]+" · смен в месяце "+S.shifts+"/"+TREQ+", ⚡−−−"},vis:()=>S.job==="t",c:()=>S.job==="t"&&S.energy>18,f:()=>{S.energy-=18;S.mood-=4;S.food-=3;S.shifts++;S.career+=1;say("💼 Отработал(а) смену в Т-банке. Карьера +1.")}},
+ {sc:"gz",n:"Устроиться на работу в МГУ",d:"гибкий график, от "+fmt(MSUPAY[0])+" ₽ в месяц, есть карьерный рост",vis:()=>!S.job,c:()=>!S.job&&S.energy>6,f:()=>{S.energy-=6;S.job="msu";S.career=0;S.shifts=0;S.mood+=3;say("🏛 Тебя оформили на работу в МГУ: "+MNAME[0]+". Зарплата "+fmt(MSUPAY[0])+" ₽, нужна "+MSUREQ+" смена в месяц, график гибкий.")}},
+ {sc:"gz",n:"Смена в МГУ",free:1,get d(){return MNAME[mLevel()]+" · между делом, действие не тратит · смен "+S.shifts+"/"+MSUREQ+", ⚡−"},vis:()=>S.job==="msu",c:()=>S.job==="msu"&&S.shifts<MSUREQ&&S.energy>8,f:()=>{S.energy-=8;S.mood-=1;S.food-=2;S.shifts++;say("🏛 Отработал(а) смену в МГУ.")}},
+ {sc:"home",n:"Уволиться с работы",d:"освободить время",rare:1,vis:()=>!!S.job,c:()=>!!S.job,f:()=>{say("📝 Ты уволился(лась) с работы ("+(S.job==="t"?"Т-банк":"МГУ")+").");S.job="";S.shifts=0;S.career=0}}],
+life:[
+ {sc:"paris",n:"✈️ Слетать в Париж",get d(){return(S.parisFree?"бесплатно (чит)":"−"+fmt(PARIS_COST)+" ₽")+", весь слот, настроение до максимума"},secret:1,vis:()=>S.parisOpen&&!S.paris,full:1,c:()=>S.parisOpen&&!S.paris&&S.ac===0&&S.money>=parisCost(),f:()=>{
+   S.money-=parisCost();S.mood=100;S.energy=clamp(S.energy+30);S.paris=1;say("🗼 Неделя в Париже! Круассаны, Лувр, Эйфелева башня. Настроение на максимуме. На память остался красный берет.")}},
+ {sc:"home",n:"Готовить самому",get d(){return"−"+fmt(COOK)+" ₽, 🍲++, ⚡−, раз в неделю"},c:()=>S.cookT!==S.t&&S.food<80&&S.energy>10&&S.money>=COOK,f:()=>{
+   S.cookT=S.t;S.energy-=8;
+   if(S.house==="dorm"&&rnd()<.2){S.mood-=3;say("🍳 Общая кухня в ГЗ занята соседями. Постоял(а) в очереди и ушёл(ушла) ни с чем.");return}
+   S.money-=COOK;S.food+=COOKFOOD;S.mood+=2;say("🍳 Приготовил(а) еды на несколько дней. Дёшево и вкусно, но времени и сил требует.")}},
+ {sc:"fiz",n:"Столовая на физфаке",get d(){return"−"+fmt(CANTEEN)+" ₽ (неделя обедов), 🍲+"},c:()=>S.money>=CANTEEN,f:()=>{S.money-=CANTEEN;S.food+=15;S.mood+=4;say("🍲 Неделя обедов в столовой: ~650 ₽ за обед. Быстро, но дорого и еды на один раз.")}},
+ {sc:"home",n:"Спать",d:"⚡++",c:()=>true,f:()=>{S.energy+=50+(S.house==="apt"?10:0);S.food-=3;S.mood+=2;say(S.house==="apt"?"😴 Выспался(лась) в тишине квартиры.":"😴 Поспал(а) в ГЗ, стараясь не слышать соседей.")}},
+ {sc:"gz",n:"Прогулка с друзьями у ГЗ",d:"настроение +, −700 ₽",c:()=>S.energy>5&&S.money>=700,f:()=>{S.money-=700;S.energy-=5;S.mood+=18;S.food-=3;S.friends+=15;say("🌳 Погуляли у ГЗ. Вышел(ла) из лаборатории и вспомнил(а), что мир существует.")}},
+ {sc:"home",n:"Играть в ГТА 6 / сериал",d:"настроение +, история или инсайт в журнале",c:()=>S.energy>3,f:()=>{S.mood+=12;S.energy-=3;S.food-=2;say(gameLine())}},
+ {sc:"gz",n:"Пробежка по Воробьёвым горам",d:"настроение +, алкоголь −, ⚡−−",c:()=>S.energy>10,f:()=>{S.energy-=10;S.mood+=8;S.food-=6;S.alc=Math.max(0,S.alc-6);say("🏃 Пробежался(лась) по Воробьёвым горам. Голова чище.")}},
+ {sc:"bar",n:"Братья Крафт с друзьями",d:"настр. ++, алкоголь +10, −1500 ₽, шанс на плюшки",c:()=>S.money>=1500&&S.energy>3,f:()=>{S.money-=1500;S.energy-=5;S.food+=8;S.drank=1;S.alc+=10;
+   if(S.alc>60){S.mood+=8;S.energy-=10;S.boss-=2;S.friends+=10;say("🍻 В Братьях Крафт перебрал(а). Друзья вели до дома, наутро стыдно.")}
+   else if(S.friends<=20){S.mood+=8;S.friends+=20;say("🍺 Друзья пришли, но дуются, что ты пропал(а). Посидели натянуто, зато помирились.")}
+   else{S.mood+=20;S.friends+=30;const r=rnd();
+    if(r<.3){S.data+=2;say("💡 За крафтом коллега подсказал идею для эксперимента. Данных +2")}
+    else if(r<.55){S.boss+=4;say("🤝 В Братьях Крафт встретил(а) знакомого из диссовета. Лояльность +4")}
+    else if(r<.75){S.sk.speech+=1.2;say("🗣 Душевно поболтали за пивом. Речь +")}
+    else say("🍺 Вечер в Братьях Крафт с друзьями. Отлично посидели.")}}},
+ {sc:"bar",get n(){return S.partner?"Свидание с "+partnerW():"Познакомиться с "+partnerW()},get d(){return S.partner?"отношения ++, настр. +, −4000 ₽":"шанс, −1500 ₽"},
+   c:()=>S.energy>5&&S.money>=(S.partner?4000:1500),f:()=>{
+   if(S.partner){S.money-=4000;S.energy-=5;S.love+=35;S.mood+=20;S.food+=6;say("❤️ Свидание удалось. Отношения крепнут.")}
+   else{S.money-=1500;S.energy-=5;const p=.35+S.sk.speech/300+(S.friends>40?.1:0);
+    if(rnd()<p){S.partner=1;S.love=60;S.pt=0;S.mood+=15;say("💘 Познакомился(лась) с "+partnerW()+". Кажется, это взаимно!")}else{S.mood-=3;say("🙈 Знакомство не задалось. Бывает.")}}}},
+ {sc:"gz",n:"💍 Предложить пожениться",get d(){return"нужен баланс ≥"+fmt(WEDDING_OPEN)+" ₽, отношения ≥80, 3 месяца вместе. Свадьба −"+fmt(WEDDING)+" ₽, подарки +"+fmt(WED_GIFT)+" ₽"},vis:()=>S.partner&&!S.married,c:()=>S.partner&&!S.married&&S.love>=80&&S.pt>=12&&S.money>=WEDDING_OPEN&&S.energy>5,f:()=>{
+   S.money-=WEDDING;S.money+=WED_GIFT;S.married=1;S.love=100;S.mood=clamp(S.mood+30);S.energy-=5;say("💍 Вы поженились! Свадьба обошлась в "+fmt(WEDDING)+" ₽, гости подарили "+fmt(WED_GIFT)+" ₽, на пальце появилось кольцо. Теперь каждый месяц от "+(S.g==="m"?"жены":"мужа")+" +"+fmt(SPOUSE_INC)+" ₽, из них "+fmt(SPOUSE_COST)+" ₽ уходит на расходы партнёра.")}},
+ {sc:"home",n:"Выпить в одиночку",d:"настр. +, алкоголь +10, −700 ₽",c:()=>S.money>=700,f:()=>{S.money-=700;S.mood+=16;S.alc+=10;S.energy-=5;S.drank=1;say("🥃 Тихий вечер с бутылкой. Стало легче... ненадолго.")}},
+ {sc:"apt",n:"Переехать в квартиру с друзьями",d:"залог −30000 ₽, аренда 30000/мес",c:()=>S.house==="dorm"&&S.money>=30000,f:()=>{S.money-=30000;S.house="apt";S.mood+=5;S.friends+=10;say("🏢 Переехал(а) из ГЗ к друзьям в квартиру. Тишина и своя кухня!")}},
+ {sc:"gz",n:"Вернуться в общежитие ГЗ",d:"аренда 760 ₽/мес",c:()=>S.house==="apt",f:()=>{S.house="dorm";say("🏛 Вернулся(лась) в ГЗ. Деньги сэкономлены, нервы нет.")}},
+ {sc:"bar",n:"Новогоднее пиво с коллегами из лабы",d:"только декабрь–январь, раз в год, −3500 ₽",rare:1,c:()=>corpTime()&&!S.corp[Math.floor(S.m/12)]&&S.money>=3500&&S.energy>3,f:()=>{
+   S.money-=3500;S.energy-=5;S.drank=1;S.alc+=10;S.mood+=15;S.boss+=3;S.colOff=0;S.corp[Math.floor(S.m/12)]=1;S.food+=6;say("🎄 Новый год с коллегами из лабы в Братьях Крафт. Все помирились, оборудованием поделятся.")}},
+ {sc:"gz",n:"Лечение от зависимости",d:"алкоголь −35, −40000 ₽",rare:1,c:()=>S.alc>=30&&S.money>=40000,f:()=>{S.money-=40000;S.alc=Math.max(0,S.alc-35);S.mood-=5;say("🩺 Прошёл(ла) курс в клинике. Тяжело, но лучше.")}}]
+};
+
+const EV=[
+ ()=>{S.mood-=5;S.boss+=3;say("🛗 Лифт в ГЗ застрял с профессором. Неловко, но познакомились.")},
+ ()=>{S.money+=7000;say("💸 Профком МГУ выдал матпомощь: +7000 ₽")},
+ ()=>{S.boss-=5;say("✈️ Научрук уехал на конференцию и не отвечает.")},
+ ()=>{S.energy-=15;say("🤧 Продуло на Воробьёвых горах. Заболел(а): энергия −15")},
+ ()=>{S.mood+=12;say("🎭 КВН физфака! Смеялись до слёз.")},
+ ()=>{S.data+=2;say("💡 Случайно нашёл(ла) интересный эффект. Данных +2")},
+ ()=>{S.money-=25000;S.mood-=8;say("💻 Ноутбук умер прямо перед дедлайном. Новый б/у −25000 ₽")},
+ ()=>{S.money+=20000;S.mood+=10;say("🏆 Внутренний грант МГУ: +20000 ₽")},
+ ()=>{S.sk.science+=1.5;say("📖 В ЦФА нашёл(ла) забытый конспект Сивухина. Наука +")},
+ ()=>{S.energy-=10;S.boss+=2;say("🌙 Научрук прислал правки в 3 ночи. Энергия −10")},
+ ()=>{S.mood+=8;say("🎂 День физфака: торт, песни, первокурсники в восторге.")},
+ ()=>{S.mood-=6;say("⚡ На физфаке отключили свет посреди эксперимента.")}];
+function passive(){
+ S.food-=9;S.mood-=(S.house==="apt"?1.5:2.5);S.boss-=(S.dir?1.1:.7);
+ if(alcTone())S.mood+=1;
+ if(S.alc>45)S.mood-=2;
+ if(S.alc>60)S.energy-=5;
+ if(S.alc>80)S.boss-=2;
+ S.friends=clamp(S.friends-(S.house==="apt"?1:3));
+ if(S.friends>50)S.fw=0;
+ if(S.friends<=35&&S.fw<1){S.fw=1;say("📱 Друзья давно не получали от тебя вестей: «ты вообще жив(а)?»")}
+ if(S.friends<=20){
+  if(S.fw<2){S.fw=2;say("😒 Друзья обиделись, что ты пропал(а). Настроение страдает. Сходи с ними в Братья Крафт или прогуляйся.")}
+  S.mood-=(S.friends<=0?3:2);
+  if(rnd()<.08){S.mood-=6;say("🥀 Друзья собрались без тебя и выложили фото. Неприятно.")}}
+ if(S.partner&&S.married){S.mood+=1.5;S.love=100}
+ else if(S.partner){S.love-=3;S.pt++;
+  if(S.love>60)S.mood+=1.5;
+  if(S.love<25){S.mood-=2;if(!S.lw){S.lw=1;say("💔 "+partnerN().charAt(0).toUpperCase()+partnerN().slice(1)+" обижается: давно не было свиданий.")}}else if(S.love>45)S.lw=0;
+  if(S.love<=0){S.partner=0;S.love=0;S.lw=0;S.pt=0;S.mood-=25;say("💔 Вы расстались: ты слишком редко находил(а) время. Настроение −25.")}}
+ S.energy=clamp(S.energy,-5,100);S.mood=clamp(S.mood,-5,100);S.food=clamp(S.food,-5,100);S.boss=clamp(S.boss,-5,100);S.love=clamp(S.love);
+}
+function monthly(){
+ const rent=RENT[S.house];let inc=STIP+KAF,out=rent+LIVING,txt="стипендия +"+fmt(STIP)+" ₽, доплата кафедры +"+fmt(KAF)+" ₽";
+ if(S.job==="t"){
+  const lv=tLevel(),frac=Math.min(1,S.shifts/TREQ),pay=Math.round(TPAY[lv]*frac);inc+=pay;
+  txt+=", Т-банк ("+TNAME[lv]+", смен "+S.shifts+"/"+TREQ+") +"+fmt(pay)+" ₽";
+  S.boss-=1.5;
+  if(S.shifts<TREQ){S.career-=(TREQ-S.shifts)*1.5;say("⚠️ Т-банк: ты прогулял(а) "+(TREQ-S.shifts)+" смен. Карьера страдает, зарплата урезана.")}
+  if(S.career<=-8){S.job="";S.career=0;say("📤 Тебя уволили из Т-банка за прогулы.")}
+  else if(tLevel()>lv)say("📈 Повышение в Т-банке! Новый уровень: "+TNAME[tLevel()]+".");
+ }else if(S.job==="msu"){
+  const lv=mLevel(),ok=S.shifts>=MSUREQ,pay=Math.round(MSUPAY[lv]*(ok?1:.7));inc+=pay;txt+=", МГУ ("+MNAME[lv]+") +"+fmt(pay)+" ₽";
+  if(ok)S.career+=1;
+  if(!ok&&rnd()<.12){S.mood-=2;say("🗣 На работе в МГУ слегка поругали за пропущенную смену.")}
+  if(mLevel()>lv)say("📈 Повышение в МГУ! Новая должность: "+MNAME[mLevel()]+".");
+ }
+ if(S.married){inc+=SPOUSE_INC;out+=SPOUSE_COST;txt+=", "+(S.g==="m"?"жена":"муж")+" +"+fmt(SPOUSE_INC)+" ₽ (расходы на партнёра −"+fmt(SPOUSE_COST)+" ₽)"}
+ S.shifts=0;
+ S.money+=inc-out;
+ say("📅 "+MONTHS[S.m%12]+": "+txt+"; "+(S.house==="apt"?"аренда":"общежитие")+" −"+fmt(rent)+" ₽, быт и транспорт −"+fmt(LIVING)+" ₽");
+ if(S.m%12===0&&S.m>0)say("🎉 Начался "+year()+"-й год аспирантуры.");
+ if(S.dirAt===S.m&&!S.dir){S.dir=1;say("🏢 Ваш научрук стал директором филиала. Времени на вас у него теперь меньше, продуктивность чуть упала. Зато один раз он сможет отмазать тебя от отчисления.")}
+ if(S.m%12===5&&!S.corp[Math.floor(S.m/12)]){S.colOff=1;S.boss-=5;S.mood-=5;say("🍺 Ты не пошёл(пошла) с коллегами из лабы на Новый год. Они обиделись: помогать с установкой не спешат, эксперименты ломаются чаще.")}
+ chk();
+}
+function docsStep(){
+ if(S.docs!==1||S.t-S.docT<D.docWait)return;
+ const p=S.returns===0?D.docRet1:D.docRet2;
+ if(rnd()<p){S.returns++;S.docs=0;S.book=1;S.diss=Math.max(0,S.diss-12);S.mood-=8;S.scene="fiz";
+  say("📕 Учёный секретарь вернул документы: не хватает подписей и справок, часть глав надо переделать. Научрук: «Вот это мы лопухнулись». Диссертация −12%, придётся дорабатывать и подавать заново. Зато красная книжечка диссертации уже в руках.")}
+ else{S.docs=2;say("✅ Диссовет принял документы. Назначена дата защиты!")}
+}
+function advanceSlot(){
+ S.t++;S.wk++;
+ if(S.wk>3){S.wk=0;S.m++;if(S.m<TOTAL)monthly()}
+ passive();docsStep();
+ if(!S.exams.eng&&S.t-S.lastEng>14&&rnd()<.3){S.boss-=4;S.mood-=5;S.lastEng=S.t-7;say("📨 Англичанка написала докладную в учебку: ты не ходишь на занятия. Лояльность научрука −4.")}
+ const r=rnd();
+ if(S.house==="dorm"){
+  if(r<.09){S.alc+=10;S.mood+=6;S.food-=10;S.energy-=12;S.money-=1000;S.skip=1;S.scene="party";
+    say("🍻 Соседи по ГЗ устроили попойку прямо у тебя в комнате. Целый слот потерян, голова гудит.");return}
+  if(r<.26){S.energy-=10;S.mood-=4;S.scene="gz";say("🔊 Соседи за стенкой шумят до утра. Энергия −10, настроение −4.");return}
+ }else if(r<.10){S.mood+=7;S.money-=1500;S.friends+=8;S.scene="apt";say("🍕 Друзья-соседи позвали на ужин и настолки. Настроение +7, −1500 ₽");return}
+ if(rnd()<.17)EV[Math.floor(rnd()*EV.length)]();
+}
+function endSlot(){
+ advanceSlot();let g=0;
+ while(S.skip&&g++<2&&S.m<TOTAL){S.skip=0;say("⏭ Слот пропущен: ты ничего не успел(а).");advanceSlot()}
+ S.skip=0;
+}
+function act(i){
+ if(S.over)return;const a=A[S.tab][i];if(!a||(a.vis&&!a.vis())||!a.c())return;
+ S.scene=a.sc==="home"||!a.sc?home():a.sc;
+ const b={e:S.energy,m:S.mood,f:S.food};
+ a.f();
+ if(S.tab==="work"||S.tab==="study"){if(S.energy<b.e)S.energy=b.e-(b.e-S.energy)*.7;if(S.mood<b.m)S.mood=b.m-(b.m-S.mood)*.5;if(S.food<b.f)S.food=b.f-(b.f-S.food)*.5}
+ if(!S.drank)S.alc=Math.max(0,S.alc-3);S.drank=0;
+ S.energy=clamp(S.energy,-5,100);S.mood=clamp(S.mood,-5,100);S.food=clamp(S.food,-5,100);S.boss=clamp(S.boss,-5,100);S.alc=clamp(S.alc,0,120);S.friends=clamp(S.friends);S.love=clamp(S.love);
+ chk();
+ if(a.full)S.ac=1;
+ if(!a.free)S.ac++;
+ if(S.ac>=2){S.ac=0;endSlot()}
+ check();save();render();
+}
+function cheat(k){
+ if(S.over)return;
+ if(k===1){S.money+=100000;say("💸 Чит «Бабки, сука, бабки»: на счёт упало +100 000 ₽.")}
+ else if(k===2){if(S.dir)say("🧙 Чит «Саров»: научрук и так уже директор филиала.");else{S.dir=1;say("🧙 Чит «Саров»: ваш научрук стал директором филиала. Продуктивность чуть упала, зато один раз он отмажет от отчисления.")}}
+ else if(k===3){S.exams={phil:1,eng:1,spec:1};S.engVisits=VISITS;S.pubs=3;S.reports=3;S.conf=2;S.diss=100;S.data=Math.max(S.data,70);say("📕 Чит «Лопухнулись?»: все статьи, экзамены, занятия, отчёты и конференции засчитаны, диссертация дописана. Осталось пройти предзащиту и подать документы.")}
+ else if(k===4){if(S.paris)say("🗼 Чит «Бонжур»: ты уже был(а) в Париже, берет остался при тебе.");else{S.parisOpen=1;S.parisFree=1;say("🗼 Чит «Бонжур»: в разделе «Жизнь» открылась кнопка «Слетать в Париж», поездка бесплатна.")}}
+ chk();save();render();
+}
+function check(){
+ if(S.over)return;
+ const E=(t,txt,sc,army)=>S.over={t:t,txt:txt,sc:sc,win:false,army:!!army};
+ if(S.alc>=100)E("Спился","Бутылка стала главным научным руководителем. Диссертация осталась недописанной, а в Братьях Крафт о тебе ходят легенды.","party");
+ else if(S.energy<=0)E("Полное истощение","Ты упал(а) без сил посреди коридора физфака. Скорая, больница, академ. До кандидата не дошёл(ла).","bad");
+ else if(S.mood<=0)E("Выгорание","Ты закрыл(а) ноутбук, вышел(ла) из ГЗ и не вернулся(лась). Иногда наука не стоит нервов.","bad");
+ else if(S.food<=0)E("Голод","Три дня на кофе и сушках сделали своё. Врачи запретили диссертации на ближайшие полгода.","bad");
+ else if(S.boss<=0){
+  if(S.dir&&!S.dirUsed){S.dirUsed=1;S.boss=30;say("🛡 Тебя спасли волшебные усы научрука-директора филиала: приказ об отчислении таинственно исчез со стола. Второй раз так не получится.")}
+  else E("Отчисление","Научрук отказался подписывать отчёты. Приказ об отчислении пришёл на электронную почту.","bad",1)}
+ else if(S.money<=-20000)E("Долги","Кредиты и аренда победили. Пришлось уйти в индустрию без степени.","bad");
+ else if(S.m>=TOTAL)E("Срок вышел","Четыре года закончились, а защита так и не состоялась. Аспирантура позади, степени нет.","bad",1);
+}
+function defend(){
+ if(S.docs!==2)return;
+ const sc=(S.diss/100)*35+S.pubs*7+S.boss/5+S.sk.speech/5+S.sk.science/8+S.conf*3;
+ const p=clamp(sc/100+.12,.1,D.defCap);
+ const win=rnd()<p;
+ S.over=win?{t:"ТЫ — КАНДИДАТ НАУК!",txt:"Диссовет МГУ проголосовал «за». Срок: "+Math.floor(S.m/12)+" г. "+(S.m%12)+" мес. Шанс был "+Math.round(p*100)+"%.",sc:"win",win:true,army:false}
+  :{t:"Защита провалена",txt:"Диссовет проголосовал «против» (шанс был "+Math.round(p*100)+"%). Аспирантура закончилась без степени.",sc:"bad",win:false,army:true};
+ save();render();
+}
+function reset(){S=fresh();save();render()}
+function startGame(){const n=document.getElementById("nm");if(n)S.name=(n.value||"").trim();S.stage="play";
+ S.house=S.house||"dorm";S.scene=home();
+ say(S.house==="dorm"?"Заселился(лась) в общежитие ГЗ. 760 ₽ в месяц, зато шумно.":"Снял(а) квартиру с друзьями. Дорого, зато свои люди.");
+ save();render()}
+
+/* ---------- ПИКСЕЛИ ---------- */
+function ctxOf(id,w,h){const c=document.getElementById(id);if(!c)return null;c.width=w;c.height=h;const x=c.getContext("2d");x.imageSmoothingEnabled=false;return x}
+function R(x,X,Y,W,H,c){x.fillStyle=c;x.fillRect(X,Y,W,H)}
+let _s=7;const sr=()=>{_s=(_s*9301+49297)%233280;return _s/233280};
+function sky(x,c1,c2,stars){for(let i=0;i<8;i++){R(x,0,i*6,96,6,i<4?c1:c2)}_s=7;if(stars)for(let i=0;i<30;i++)R(x,Math.floor(sr()*96),Math.floor(sr()*26),1,1,"#fff")}
+function tree(x,X,Y){R(x,X+2,Y+5,2,4,"#4a2f1a");R(x,X,Y+1,6,5,"#1f6b34");R(x,X+1,Y,4,2,"#2a8a44")}
+function drawScene(id,name){
+ const x=ctxOf(id,96,48);if(!x)return;_s=7;
+ if(name==="gz"){sky(x,"#243a7a","#e8a46a");R(x,0,40,96,8,"#2c6b3a");R(x,30,40,36,8,"#8a8a90");
+  const S1="#d4c2a0",S2="#bfae8c",W="#ffe27a",D="#5a4a2e";
+  R(x,4,22,12,20,S2);R(x,80,22,12,20,S2);R(x,16,28,18,14,S1);R(x,62,28,18,14,S1);
+  R(x,34,22,28,20,S1);R(x,38,15,20,8,S1);R(x,42,9,12,7,S1);R(x,45,5,6,5,S1);R(x,47,1,2,5,"#c9b88a");R(x,46,0,4,1,"#ffd84a");R(x,47,1,2,1,"#ffd84a");
+  R(x,4,18,12,5,S1);R(x,80,18,12,5,S1);R(x,8,15,4,4,S1);R(x,84,15,4,4,S1);R(x,9,13,2,3,"#c9b88a");R(x,85,13,2,3,"#c9b88a");
+  R(x,34,21,28,1,"#9a8a6a");R(x,38,14,20,1,"#9a8a6a");R(x,42,8,12,1,"#9a8a6a");
+  for(let r=0;r<4;r++){for(let c=0;c<7;c++){R(x,36+c*4,24+r*4,2,2,sr()>.3?W:D)}}
+  for(let r=0;r<3;r++){for(let c=0;c<4;c++){R(x,6+c*3,24+r*5,2,2,sr()>.4?W:D);R(x,82+c*3,24+r*5,2,2,sr()>.4?W:D)}}
+  for(let r=0;r<2;r++)for(let c=0;c<5;c++){R(x,17+c*3,31+r*5,2,2,sr()>.4?W:D);R(x,63+c*3,31+r*5,2,2,sr()>.4?W:D)}
+  for(let c=0;c<4;c++)R(x,40+c*4,16,2,3,W);R(x,45,10,2,3,W);R(x,49,10,2,3,W);R(x,47,36,3,6,D);
+  tree(x,18,38);tree(x,72,38);tree(x,2,38);tree(x,88,38)}
+ else if(name==="apt"){sky(x,"#0d1030","#1d2658",1);R(x,0,42,96,6,"#2a2a32");
+  R(x,28,3,40,41,"#8e95a8");R(x,28,3,40,2,"#6c7388");R(x,46,0,1,3,"#ccc");R(x,48,1,3,2,"#c44");
+  for(let f=0;f<8;f++){R(x,28,6+f*5,40,1,"#6c7388");for(let c=0;c<5;c++){R(x,31+c*7,7+f*5,4,3,sr()>.5?"#ffd86a":"#2a3558")}}
+  R(x,45,38,6,6,"#3a2a22");R(x,44,37,8,1,"#c44");R(x,70,28,3,14,"#5a6075");
+  tree(x,14,36);tree(x,76,36);tree(x,6,38);R(x,84,34,6,10,"#6c7388");for(let f=0;f<3;f++)R(x,85,35+f*3,2,2,"#ffd86a")}
+ else if(name==="fiz"){sky(x,"#4a7ac4","#9ac4ee");R(x,0,40,96,8,"#4a8a4a");R(x,0,43,96,5,"#6a6a72");
+  R(x,6,10,84,32,"#c8c0b0");R(x,6,10,84,3,"#9a9284");R(x,6,40,84,2,"#8a8274");
+  for(let c=0;c<14;c++)R(x,10+c*6,13,2,27,"#e4ddcc");
+  for(let r=0;r<5;r++)for(let c=0;c<14;c++)R(x,12+c*6-1,16+r*5,3,3,(r*3+c)%5?"#5a7aa8":"#ffe27a");
+  R(x,38,28,20,14,"#9a9284");R(x,40,30,16,12,"#3a3a4a");R(x,47,30,2,12,"#9a9284");
+  R(x,38,3,20,7,"#2a3a6a");R(x,38,3,20,1,"#ffd84a");R(x,38,9,20,1,"#ffd84a");
+  R(x,41,6,14,1,"#7ec8ff");R(x,47,4,2,5,"#7ec8ff");R(x,47,6,2,1,"#ffd84a");R(x,43,5,1,1,"#fff");R(x,53,7,1,1,"#fff");R(x,47,4,1,1,"#fff");
+  tree(x,0,36);tree(x,90,36)}
+ else if(name==="office"){sky(x,"#2a3a6a","#7a8ab8");R(x,0,41,96,7,"#44464e");R(x,0,41,96,1,"#666");
+  R(x,22,6,52,36,"#5a6a8a");R(x,22,6,52,2,"#3a4a6a");
+  for(let r=0;r<6;r++)for(let c=0;c<9;c++)R(x,25+c*5,10+r*5,4,3,sr()>.35?"#bfe0ff":"#ffe27a");
+  R(x,38,28,20,14,"#ffdd2d");R(x,38,28,20,1,"#000");R(x,42,31,12,3,"#1a1a1a");R(x,46,34,4,7,"#1a1a1a");
+  R(x,43,41,10,1,"#ccc");tree(x,8,36);tree(x,84,36)}
+ else if(name==="paris"){sky(x,"#3a2a6a","#f0a0a0");_s=3;for(let i=0;i<14;i++)R(x,Math.floor(sr()*96),Math.floor(sr()*16),1,1,"#fff");
+  R(x,76,5,6,6,"#fff2c0");R(x,79,5,4,6,"#3a2a6a");
+  R(x,0,38,96,10,"#3a3f58");R(x,0,38,96,1,"#8a90b0");R(x,0,43,96,5,"#2a4a8a");
+  for(let b=0;b<8;b++){const bh=6+((b*7)%5);R(x,b*12,38-bh,10,bh,b%2?"#d8c8a8":"#c8b898");for(let w=0;w<3;w++)R(x,b*12+2+w*3,38-bh+2,1,2,"#ffd86a");}
+  const col="#2a2530",hi="#5a5060";
+  for(let y=6;y<=38;y++){const t=(y-6)/32;const hw=Math.round(1+Math.pow(t,1.7)*11);
+   R(x,48-hw,y,2,1,col);R(x,48+hw-1,y,2,1,col);
+   if(y%4===0&&t<.85)R(x,48-hw,y,hw*2,1,hi)}
+  for(let y=6;y<=22;y++){const t=(y-6)/32;const hw=Math.round(1+Math.pow(t,1.7)*11);R(x,48-hw+((y%2)?1:0),y,2,1,hi);R(x,48+hw-2-((y%2)?1:0),y,2,1,hi)}
+  R(x,46,2,4,4,col);R(x,47,0,2,3,col);R(x,40,22,16,2,col);R(x,37,31,22,2,col);R(x,44,37,8,1,"#000");
+  R(x,40,34,3,4,"#3a3f58");R(x,53,34,3,4,"#3a3f58");
+  R(x,10,36,4,2,"#8a5a3a");R(x,12,34,1,2,"#3a2a1a");R(x,84,36,4,2,"#8a5a3a");
+  R(x,20,44,3,3,"#d98a8a");R(x,20,41,3,3,"#c4352a");R(x,25,44,3,3,"#6a8ad9");R(x,25,41,3,3,"#2a3a5a")}
+ else if(name==="bar"){sky(x,"#120d28","#2a1a3a",1);R(x,0,41,96,7,"#3a3a44");R(x,0,41,96,1,"#555");
+  R(x,8,12,80,30,"#7a3b2a");for(let r=0;r<10;r++){R(x,8,12+r*3,80,1,"#5a2a1e");for(let c=0;c<20;c++)R(x,8+((r%2)?2:0)+c*4,12+r*3,1,3,"#5a2a1e")}
+  R(x,8,12,80,2,"#4a2318");
+  for(let i=0;i<14;i++){R(x,10+i*6,9+(i%2),2,2,["#ff4d6d","#ffd84a","#4dd2ff","#7aff6b"][i%4])}R(x,10,10,76,1,"#222");
+  for(let i=0;i<14;i++){R(x,12+i*5,16,3,5,i%2?"#c4352a":"#f0e6cc")}R(x,12,21,70,1,"#3a1a14");
+  R(x,14,24,24,14,"#ffcf6a");R(x,14,24,24,1,"#3a2418");R(x,14,37,24,1,"#3a2418");R(x,25,24,2,14,"#3a2418");
+  R(x,58,24,24,14,"#ffcf6a");R(x,58,24,24,1,"#3a2418");R(x,58,37,24,1,"#3a2418");R(x,69,24,2,14,"#3a2418");
+  R(x,17,31,3,7,"#4a2a1e");R(x,17,28,3,3,"#4a2a1e");R(x,30,32,3,6,"#6a3a2a");R(x,30,29,3,3,"#6a3a2a");R(x,61,32,3,6,"#3a2a4a");R(x,61,29,3,3,"#3a2a4a");R(x,74,31,3,7,"#4a2a1e");R(x,74,28,3,3,"#4a2a1e");
+  R(x,21,34,4,3,"#e8a82a");R(x,64,34,4,3,"#e8a82a");
+  R(x,43,25,10,17,"#3a2418");R(x,45,27,6,6,"#ffcf6a");R(x,50,34,1,2,"#ffd84a");
+  R(x,40,2,16,7,"#2a1a14");R(x,40,2,16,1,"#ffd84a");R(x,44,3,6,5,"#e8a82a");R(x,44,3,6,2,"#fff");R(x,50,4,2,3,"#e8a82a");R(x,46,1,1,2,"#888");R(x,49,1,1,2,"#888");
+  R(x,3,36,5,6,"#6b4228");R(x,3,38,5,1,"#222");R(x,90,36,5,6,"#6b4228");R(x,90,38,5,1,"#222")}
+ else if(name==="party"){R(x,0,0,96,48,"#1a0f24");for(let i=0;i<40;i++){R(x,Math.floor(sr()*96),Math.floor(sr()*30),2,2,["#ff4d6d","#4dd2ff","#ffd84a","#7aff6b"][i%4])}
+  R(x,0,34,96,14,"#4a3020");R(x,8,30,80,4,"#6b4a30");
+  for(let i=0;i<6;i++){const cx=14+i*14;const col=i%2?"#2f7a3a":"#6b3a18";R(x,cx,18,6,12,col);R(x,cx+2,10,2,8,col);R(x,cx+1,9,4,2,"#ccc")}
+  R(x,74,38,10,6,"#ddd");R(x,76,36,6,2,"#aaa")}
+ else if(name==="army"){R(x,0,0,96,30,"#6a8a5a");R(x,0,30,96,18,"#55442e");
+  R(x,12,10,36,22,"#4a5a3a");R(x,12,10,36,2,"#2f3a24");R(x,26,20,8,12,"#1a1f12");
+  R(x,60,4,2,28,"#ddd");R(x,62,4,14,8,"#c4352a");R(x,67,6,4,4,"#ffd84a");
+  R(x,70,24,6,6,"#d9a37a");R(x,69,20,8,5,"#3a4a2a");R(x,70,30,6,10,"#3a4a2a");R(x,70,40,2,4,"#222");R(x,74,40,2,4,"#222");
+  for(let i=0;i<12;i++)R(x,i*8,36,2,12,"#888")}
+ else if(name==="win"){R(x,0,0,96,48,"#2a1a5a");_s=11;for(let i=0;i<60;i++)R(x,Math.floor(sr()*96),Math.floor(sr()*48),2,2,["#ff4d6d","#4dd2ff","#ffd84a","#7aff6b","#fff"][i%5]);
+  R(x,36,18,24,5,"#111");R(x,30,14,36,4,"#222");R(x,24,12,48,2,"#111");R(x,44,22,8,8,"#111");R(x,70,12,2,16,"#ffd84a");R(x,68,28,6,4,"#ffd84a");
+  R(x,30,34,36,10,"#f4ecd0");R(x,30,34,36,2,"#d8ccaa");R(x,34,38,28,1,"#999");R(x,34,40,20,1,"#999");R(x,56,38,6,4,"#c4352a")}
+ else {R(x,0,0,96,48,"#1c1f2a");for(let i=0;i<50;i++)R(x,Math.floor(sr()*96),Math.floor(sr()*48),1,4,"#4a5a8a");
+  R(x,20,10,56,10,"#3a3f55");R(x,14,14,20,8,"#3a3f55");R(x,60,14,24,8,"#3a3f55");R(x,0,44,96,4,"#111")}
+}
+function drawAvatar(id,g,mood,alc,beret,book,ring){
+ const x=ctxOf(id,16,24);if(!x)return;
+ const hair=g==="f"?"#7a3b1e":"#3a2a1a",skin="#f0c49a";
+ if(g==="f"){R(x,4,2,8,4,hair);R(x,3,4,2,10,hair);R(x,11,4,2,10,hair)}else{R(x,4,2,8,3,hair);R(x,3,3,1,2,hair);R(x,12,3,1,2,hair)}
+ R(x,5,4,6,6,skin);
+ if(beret){R(x,3,2,10,2,"#c4352a");R(x,4,1,8,1,"#c4352a");R(x,7,0,2,1,"#8a1f1a")}
+ R(x,6,6,1,1,"#000");R(x,9,6,1,1,"#000");
+ if(mood>50){R(x,6,8,4,1,"#a33");R(x,5,7,1,1,"#a33");R(x,10,7,1,1,"#a33")}else if(mood>25){R(x,6,8,4,1,"#a33")}else{R(x,6,8,4,1,"#a33");R(x,5,9,1,1,"#a33");R(x,10,9,1,1,"#a33")}
+ if(alc>40){R(x,5,7,1,1,"#e66");R(x,10,7,1,1,"#e66")}
+ R(x,4,10,8,8,"#f4f4ff");R(x,7,10,2,8,"#3a6bd0");R(x,2,11,2,6,"#f4f4ff");R(x,12,11,2,6,"#f4f4ff");R(x,2,17,2,1,skin);R(x,12,17,2,1,skin);
+ if(g==="f"){R(x,4,18,8,3,"#3a3f7a");R(x,5,21,2,3,skin);R(x,9,21,2,3,skin);R(x,5,23,2,1,"#222");R(x,9,23,2,1,"#222")}
+ else{R(x,4,18,8,3,"#2a2f4a");R(x,4,21,3,3,"#2a2f4a");R(x,9,21,3,3,"#2a2f4a");R(x,4,23,3,1,"#111");R(x,9,23,3,1,"#111")}
+ if(book){R(x,0,15,3,5,"#c4352a");R(x,0,15,1,5,"#7a1f1a");R(x,2,16,1,3,"#f4ecd0")}
+ if(ring){R(x,13,16,1,1,"#ffd84a");R(x,12,16,1,1,"#ffd84a")}
+}
+
+/* ---------- ИНТЕРФЕЙС ---------- */
+const TITLE="Аспирант физфака: дожить до кандидата";
+const PLACE={gz:"ГЗ",apt:"Квартира",fiz:"Физфак",bar:"Братья Крафт",party:"Комната в ГЗ",office:"Т-банк",paris:"Париж"};
+function bar(l,v,c,inv,extra){const lo=inv?v>=60:v<=20;return `<div class="bar ${lo?"low":""}"><span><b>${l}</b><i>${extra||Math.round(Math.max(0,v))}</i></span><div class="track"><div class="fill" style="width:${clamp(v)}%;background:${c}"></div></div></div>`}
+function btn(a,i){const dis=a.c()?"":"disabled";return `<button class="${a.secret?"secret":""}" ${dis} onclick="act(${i})">${a.n}<small>${a.d}</small></button>`}
+function render(){
+ const app=document.getElementById("app");
+ if(S.stage==="start"){
+  app.innerHTML=`<h1>🎓 ${TITLE}</h1>
+  <div class="card"><canvas id="scene"></canvas></div>
+  <div class="card"><b>Кто ты?</b><div class="grid" style="margin-top:8px">
+   <button class="${S.g==="m"?"sel":""}" onclick="S.name=document.getElementById('nm').value;S.g='m';render()">♂ Аспирант<small>есть армейская концовка при отчислении, провале защиты и конце срока</small></button>
+   <button class="${S.g==="f"?"sel":""}" onclick="S.name=document.getElementById('nm').value;S.g='f';render()">♀ Аспирантка<small>без армии, но с теми же дедлайнами</small></button></div>
+   <div style="margin-top:8px"><input id="nm" type="text" placeholder="Имя (необязательно)" value="${S.name||""}"></div></div>
+  <div class="card"><b>Где жить?</b><div class="grid" style="margin-top:8px">
+   <button class="${S.house==="dorm"?"sel":""}" onclick="S.name=document.getElementById('nm').value;S.house='dorm';render()">🏛 ГЗ (общага)<small>760 ₽/мес. Дёшево, но соседи шумят и устраивают попойки, пропуская слоты</small></button>
+   <button class="${S.house==="apt"?"sel":""}" onclick="S.name=document.getElementById('nm').value;S.house='apt';render()">🏢 Квартира с друзьями<small>30 000 ₽/мес. Тишина, лучше сон и настроение, иногда ужины с друзьями</small></button></div></div>
+  <button class="big c" style="width:100%" ${S.g&&S.house?"":"disabled"} onclick="S.name=document.getElementById('nm').value;S.stage='rules';save();render()">ДАЛЕЕ: ПРАВИЛА ▶</button>`;
+  drawScene("scene",S.house==="apt"?"apt":"gz");return}
+ if(S.stage==="rules"){
+  app.innerHTML=`<h1>📖 Правила игры</h1>
+  <div class="card"><ul class="rules">
+  <li><b>Цель:</b> за 4 года (48 месяцев) стать кандидатом наук. Нужно сдать 3 экзамена кандидатского минимума, опубликовать 3 статьи, написать диссертацию (≥95%), пройти 3 годовых аттестации, выступить на 2 конференциях и пройти предзащиту.</li>
+  <li><b>Бюрократия:</b> после этого подаёшь документы в диссовет. Их рассматривают около двух месяцев, и учёный секретарь может вернуть их на доработку. Защищаться можно, только когда документы приняты.</li>
+  <li><b>Время:</b> 1 слот = неделя, 4 слота = месяц, в каждом слоте 2 действия.</li>
+  <li><b>Показатели:</b> энергия, настроение, сытость, лояльность научрука. Если любой из них упал до нуля, игра окончена. Алкоголь на 100 — тоже конец.</li>
+  <li><b>Деньги:</b> каждый месяц 10 000 ₽ стипендии и 20 000 ₽ доплаты кафедры, минус жильё и быт 6 000 ₽. Цены близки к московским: готовка дешевле столовой (там обед около 650 ₽), но ограничена по времени и силам.</li>
+  <li><b>Вкладки:</b> «Лаба» (наука и бумаги), «Учёба» (занятия и экзамены), «Работа» (репетитор, Т-банк, МГУ), «Жизнь» (еда, сон, друзья, отношения). Редкие дела спрятаны под пунктиром. Значки ⚡ и 🍲 показывают, сколько действие забирает или даёт энергии и сытости.</li>
+  <li><b>Работа:</b> Т-банк платит много и повышает, но съедает время, научрук недоволен, а за прогулы страдает карьера. В МГУ платят меньше, график гибкий, смены можно пропускать почти без последствий, а должность растёт со стажем.</li>
+  <li><b>Алкоголь:</b> каждая выпивка +10, шкала падает на 6 за слот. Умеренно — плюс к общению, много — штрафы к науке.</li>
+  <li><b>Армия:</b> для мужчин при отчислении, провале защиты и конце срока приходит повестка. Если работаешь в Т-банке, действует отсрочка.</li>
+  <li><b>Реальность:</b> в МГУ, как и в целом по стране, в срок защищают диссертацию лишь около 11% выпускников аспирантуры, так что провал здесь — обычное дело.</li></ul></div>
+  <div class="grid"><button onclick="S.stage='start';save();render()">◀ Назад</button><button class="big c" onclick="startGame()">▶ НАЧАТЬ ИГРУ</button></div>`;return}
+ if(S.over){
+  const army=S.g==="m"&&S.over.army&&S.job!=="t";const shield=S.g==="m"&&S.over.army&&S.job==="t";
+  app.innerHTML=`<h1>${S.over.win?"🏆 ":"💀 "}${S.over.t}</h1><div class="card"><canvas id="scene"></canvas><p>${S.over.txt}</p>
+  <div class="chips"><span class="chip">📑 статьи ${S.pubs}/3</span><span class="chip">📄 диссер ${S.diss.toFixed(0)}%</span><span class="chip">📝 экзамены ${S.exams.phil+S.exams.eng+S.exams.spec}/3</span><span class="chip">⏱ ${Math.floor(S.m/12)} г. ${S.m%12} мес.</span></div></div>
+  ${army?`<div class="card"><b>🪖 Дополнительная концовка</b><canvas id="scene2" style="margin-top:8px"></canvas><p>Без аспирантуры отсрочки больше нет. Через пару месяцев в почтовом ящике лежит повестка, а потом — «Служу России!». Зато режим дня наконец-то стабильный.</p></div>`:""}
+  ${shield?`<div class="card"><b>🛡 Отсрочка от армии</b><p>Тебя отчислили, но ты работаешь в аккредитованной ИТ-компании (Т-банк). Отсрочка действует, повестку не пришлют.</p></div>`:""}
+  <button class="big c" style="width:100%" onclick="reset()">↺ Играть заново</button>`;
+  drawScene("scene",S.over.sc);if(army)drawScene("scene2","army");return}
+ const T={work:"🔬 Лаба",study:"📚 Учёба",job:"💼 Работа",life:"🏠 Жизнь"};
+ let h=`<h1>🎓 ${TITLE}</h1>
+ <canvas id="scene" style="margin-bottom:4px"></canvas><div class="top" style="margin-bottom:10px"><span>📍 ${PLACE[S.scene]||"ГЗ"}</span></div>
+ <div class="card"><div class="row"><canvas id="av" style="width:64px;height:96px;flex:none"></canvas><div style="flex:1">
+  <div class="top"><span>${S.name||(S.g==="f"?"Аспирантка":"Аспирант")} · ${S.house==="apt"?"🏢 квартира":"🏛 ГЗ"}</span><span>💰 ${fmt(S.money)} ₽</span></div>
+  <div class="top"><span>${year()}-й год · ${MONTHS[S.m%12]}</span><span>Неделя ${S.wk+1}/4 · <span class="slotdots"><span class="${S.ac>=1?"f":""}"></span><span class="${S.ac>=2?"f":""}"></span></span> действия</span></div>
+  ${bar("⚡ Энергия",S.energy,"var(--warn)")}${bar("🙂 Настроение",S.mood,"var(--ok)")}${bar("🍲 Сытость",S.food,"#e08a5a")}${bar("🤝 Научрук"+(S.dir?" (директор филиала)":""),S.boss,"var(--ac)")}${bar("🍺 Алкоголь",S.alc,"#c44",1,Math.round(S.alc)+" · "+alcLabel())}${S.partner?bar(S.married?"💍 Брак":"❤️ Отношения",S.love,"#ff6a9a"):""}
+ </div></div>${(S.colOff||S.friends<=20||S.job||(S.dir&&!S.dirUsed))?`<div class="chips" style="margin-top:6px">${S.job==="t"?`<span class="chip">💼 Т-банк: ${TNAME[tLevel()]}, смен ${S.shifts}/${TREQ}</span>`:""}${S.job==="msu"?`<span class="chip">💼 МГУ: ${MNAME[mLevel()]}, смен ${S.shifts}/${MSUREQ}</span>`:""}${(S.dir&&!S.dirUsed)?`<span class="chip">🛡 научрук один раз прикроет от отчисления</span>`:""}${S.colOff?`<span class="chip">😒 коллеги из лабы обижены (помирись на Новый год)</span>`:""}${S.friends<=20?`<span class="chip">😒 друзья обижены (сходи с ними в бар или на прогулку)</span>`:""}</div>`:""}</div>
+ <div class="card"><h2>📜 История</h2><div id="log">${S.log.map(l=>`<div>${l}</div>`).join("")}</div></div>
+ <div class="card"><div class="chips"><span class="chip">🔬 наука ${S.sk.science.toFixed(0)}</span><span class="chip">✍️ письмо ${S.sk.writing.toFixed(0)}</span><span class="chip">🇬🇧 англ ${S.sk.english.toFixed(0)}</span><span class="chip">📚 филос ${S.sk.phil.toFixed(0)}</span><span class="chip">🎤 речь ${S.sk.speech.toFixed(0)}</span></div></div>
+ <div class="card">${bar("📄 Диссертация",S.diss,"var(--ac)")}<div class="chips"><span class="chip">📊 данные ${S.data.toFixed(0)}</span><span class="chip">📑 статьи ${S.pubs}/3</span><span class="chip">📝 экзамены ${S.exams.phil+S.exams.eng+S.exams.spec}/3</span><span class="chip">🇬🇧 занятия ${Math.min(S.engVisits,VISITS)}/${VISITS}</span><span class="chip">📋 отчёты ${S.reports}/3</span><span class="chip">🎤 конф. ${S.conf}/2</span><span class="chip">🏛 предзащита ${S.pre?"✔":"✘"}</span><span class="chip">🗂 документы ${S.docs===0?"не поданы":S.docs===1?"на рассмотрении":"приняты"}</span></div></div>`;
+ if(S.docs===2)h+=`<div class="card"><button class="big c" style="width:100%" onclick="defend()">🎓 ИДТИ НА ЗАЩИТУ В ДИССОВЕТ</button></div>`;
+ h+=`<div class="tabs">${Object.keys(T).map(k=>`<button class="${S.tab==k?"on":""}" onclick="S.tab='${k}';render()">${T[k]}</button>`).join("")}</div><div class="grid">`;
+ const list=A[S.tab];
+ list.forEach((a,i)=>{if(!a.rare&&(!a.vis||a.vis()))h+=btn(a,i)});
+ const rare=list.map((a,i)=>[a,i]).filter(p=>p[0].rare&&(!p[0].vis||p[0].vis()));
+ if(rare.length){h+=`<div class="sep"></div>`;rare.forEach(p=>h+=btn(p[0],p[1]))}
+ h+=`</div><div style="margin-top:12px;display:flex;gap:8px;align-items:center"><button onclick="if(confirm('Сбросить игру?'))reset()" style="font-size:12px">↺ сброс</button><button onclick="S.cheat=!S.cheat;render()" style="font-size:10px;padding:4px 8px;opacity:.7">читы</button></div>`;
+ if(S.cheat)h+=`<div class="card" style="margin-top:10px"><h2>🔐 Чит-коды</h2><div class="grid"><button onclick="cheat(1)">Бабки, сука, бабки</button><button onclick="cheat(2)">Саров</button><button onclick="cheat(3)">Лопухнулись?</button><button onclick="cheat(4)">Бонжур</button></div></div>`;
+ app.innerHTML=h;
+ drawScene("scene",S.scene);drawAvatar("av",S.g,S.mood,S.alc,S.paris,S.book,S.married);
+}
+render();
+</script></body></html>
