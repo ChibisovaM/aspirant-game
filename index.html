@@ -69,7 +69,7 @@ const SERIES_LINES=[
  "📺 «Рик и Морти»: гениальный учёный без тормозов приводит к хаосу. Инсайт: хороший научрук — это тормоза, а не мотор.",
  "📺 «Игра в кальмара»: на первом этапе отсеивают почти всех. Знакомо? Это конкурс в аспирантуру, а потом защита в срок."];
 function gameLine(){const L=rnd()<.5?GTA_LINES:SERIES_LINES;return L[Math.floor(rnd()*L.length)]}
-function fresh(){return{stage:"start",g:null,name:"",house:null,m:0,wk:0,ac:0,skip:0,drank:0,t:0,lastEng:0,engVisits:0,dir:0,dirUsed:0,dirAt:(rnd()<.10?8+Math.floor(rnd()*28):-1),cookT:-1,fridgeAt:(rnd()<.5?4+Math.floor(rnd()*36):-1),fridgeDone:0,
+function fresh(){return{stage:"start",g:null,name:"",house:null,m:0,wk:0,ac:0,skip:0,drank:0,t:0,lastEng:0,engVisits:0,dir:0,dirUsed:0,dirAt:(rnd()<.10?8+Math.floor(rnd()*28):-1),cookT:-1,fridgeAt:(rnd()<.5?4+Math.floor(rnd()*36):-1),fridgeDone:0,drinks:0,
  partner:0,love:0,pt:0,married:0,friends:70,corp:{},colOff:0,fw:0,lw:0,
  job:"",career:0,shifts:0,parisOpen:0,parisFree:0,paris:0,docs:0,docT:0,returns:0,book:0,cheat:0,
  energy:75,mood:70,food:70,boss:50,alc:0,money:30000,
@@ -154,7 +154,7 @@ life:[
  {sc:"gz",n:"Прогулка с друзьями у ГЗ",d:"настроение +, −700 ₽",c:()=>S.energy>5&&S.money>=700,f:()=>{S.money-=700;S.energy-=5;S.mood+=18;S.food-=3;S.friends+=15;say("🌳 Погуляли у ГЗ. Вышел(ла) из лаборатории и вспомнил(а), что мир существует.")}},
  {sc:"home",n:"Играть в ГТА 6 / сериал",d:"настроение +, история или инсайт в журнале",c:()=>S.energy>3,f:()=>{S.mood+=12;S.energy-=3;S.food-=2;say(gameLine())}},
  {sc:"gz",n:"Пробежка по Воробьёвым горам",d:"настроение +, алкоголь −, ⚡−−",c:()=>S.energy>10,f:()=>{S.energy-=10;S.mood+=8;S.food-=6;S.alc=Math.max(0,S.alc-6);say("🏃 Пробежался(лась) по Воробьёвым горам. Голова чище.")}},
- {sc:"bar",pair:1,n:"Братья Крафт с друзьями",d:"настр. ++, алкоголь +10, −1500 ₽, шанс на плюшки",c:()=>S.money>=1500&&S.energy>3,f:()=>{S.money-=1500;S.energy-=5;S.food+=8;S.drank=1;S.alc+=10;
+ {sc:"bar",pair:1,n:"Братья Крафт с друзьями",d:"настр. ++, алкоголь +10, −1500 ₽, шанс на плюшки",c:()=>S.money>=1500&&S.energy>3,f:()=>{S.money-=1500;S.energy-=5;S.food+=8;S.drank=1;S.drinks=(S.drinks||0)+1;S.alc+=10;
    if(S.alc>60){S.mood+=8;S.energy-=10;S.boss-=2;S.friends+=10;say("🍻 В Братьях Крафт перебрал(а). Друзья вели до дома, наутро стыдно.")}
    else if(S.friends<=20){S.mood+=8;S.friends+=20;say("🍺 Друзья пришли, но дуются, что ты пропал(а). Посидели натянуто, зато помирились.")}
    else{S.mood+=20;S.friends+=30;const r=rnd();
@@ -162,7 +162,7 @@ life:[
     else if(r<.55){S.boss+=4;say("🤝 В Братьях Крафт встретил(а) знакомого из диссовета. Лояльность +4")}
     else if(r<.75){S.sk.speech+=1.2;say("🗣 Душевно поболтали за пивом. Речь +")}
     else say("🍺 Вечер в Братьях Крафт с друзьями. Отлично посидели.")}barAfter()}},
- {sc:"home",n:"Выпить в одиночку",d:"настр. +, алкоголь +10, −700 ₽",c:()=>S.money>=700,f:()=>{S.money-=700;S.mood+=16;S.alc+=10;S.energy-=5;S.drank=1;say("🥃 Тихий вечер с бутылкой. Стало легче... ненадолго.")}},
+ {sc:"home",n:"Выпить в одиночку",d:"настр. +, алкоголь +10, −700 ₽",c:()=>S.money>=700,f:()=>{S.money-=700;S.mood+=16;S.alc+=10;S.energy-=5;S.drank=1;S.drinks=(S.drinks||0)+1;say("🥃 Тихий вечер с бутылкой. Стало легче... ненадолго.")}},
  {sc:"bar",get n(){return S.partner?"Свидание с "+partnerW():"Познакомиться с "+partnerW()},get d(){return S.partner?"отношения ++, настр. +, −"+fmt(dateCost())+" ₽":"шанс, −1500 ₽"},
    c:()=>S.energy>5&&S.money>=(S.partner?dateCost():1500),f:()=>{
    if(S.partner){S.money-=dateCost();S.energy-=5;S.love+=35;S.mood+=20;S.food+=6;say("❤️ Свидание удалось. Отношения крепнут.")}
@@ -173,7 +173,7 @@ life:[
  {sc:"apt",n:"Переехать в квартиру с друзьями",d:"залог −30000 ₽, аренда 30000/мес",c:()=>S.house==="dorm"&&S.money>=30000,f:()=>{S.money-=30000;S.house="apt";S.mood+=5;S.friends+=10;say("🏢 Переехал(а) из ГЗ к друзьям в квартиру. Тишина и своя кухня!")}},
  {sc:"gz",n:"Вернуться в общежитие ГЗ",d:"аренда 760 ₽/мес",c:()=>S.house==="apt",f:()=>{S.house="dorm";say("🏛 Вернулся(лась) в ГЗ. Деньги сэкономлены, нервы нет.")}},
  {sc:"bar",n:"Новогоднее пиво с коллегами из лабы",d:"только декабрь–январь, раз в год, −3500 ₽",rare:1,c:()=>corpTime()&&!S.corp[Math.floor(S.m/12)]&&S.money>=3500&&S.energy>3,f:()=>{
-   S.money-=3500;S.energy-=5;S.drank=1;S.alc+=10;S.mood+=15;S.boss+=3;S.colOff=0;S.corp[Math.floor(S.m/12)]=1;S.food+=6;say("🎄 Новый год с коллегами из лабы в Братьях Крафт. Все помирились, оборудованием поделятся.")}},
+   S.money-=3500;S.energy-=5;S.drank=1;S.drinks=(S.drinks||0)+1;S.alc+=10;S.mood+=15;S.boss+=3;S.colOff=0;S.corp[Math.floor(S.m/12)]=1;S.food+=6;say("🎄 Новый год с коллегами из лабы в Братьях Крафт. Все помирились, оборудованием поделятся.")}},
  {sc:"gz",n:"Лечение от зависимости",d:"алкоголь −35, −40000 ₽",rare:1,c:()=>S.alc>=30&&S.money>=40000,f:()=>{S.money-=40000;S.alc=Math.max(0,S.alc-35);S.mood-=5;say("🩺 Прошёл(ла) курс в клинике. Тяжело, но лучше.")}}]
 };
 
@@ -402,6 +402,7 @@ function defend(){
  const win=rnd()<p;
  S.over=win?{t:"ТЫ — КАНДИДАТ НАУК!",txt:"Диссовет МГУ проголосовал «за». Срок: "+Math.floor(S.m/12)+" г. "+(S.m%12)+" мес. Шанс был "+Math.round(p*100)+"%.",sc:"win",win:true,army:false}
   :{t:"Защита провалена",txt:"Диссовет проголосовал «против» (шанс был "+Math.round(p*100)+"%). Аспирантура закончилась без степени.",sc:"bad",win:false,army:true};
+ if(win&&S.m<36){S.over.t="Кандидат наук. Досрочно";S.over.sc="record";S.over.txt="Диссовет проголосовал «за», а срок аспирантуры ещё идёт. Стипендия капает, комната в ГЗ твоя, диплом в кармане, и никто ничего не просит. Остаётся "+(TOTAL-S.m)+" мес. Нагнул(а) систему. Шанс был "+Math.round(p*100)+"%."}
  save();render();
 }
 function reset(){S=fresh();save();render()}
@@ -476,6 +477,32 @@ function drawScene(id,name){
   R(x,0,34,96,14,"#4a3020");R(x,8,30,80,4,"#6b4a30");
   for(let i=0;i<6;i++){const cx=14+i*14;const col=i%2?"#2f7a3a":"#6b3a18";R(x,cx,18,6,12,col);R(x,cx+2,10,2,8,col);R(x,cx+1,9,4,2,"#ccc")}
   R(x,74,38,10,6,"#ddd");R(x,76,36,6,2,"#aaa")}
+ else if(name==="record"){R(x,0,0,96,30,"#8fd0ff");R(x,0,30,96,18,"#3f8a3a");R(x,8,5,8,8,"#ffd84a");R(x,10,3,4,1,"#ffd84a");R(x,10,13,4,1,"#ffd84a");R(x,6,7,1,4,"#ffd84a");R(x,16,7,1,4,"#ffd84a");
+  for(const cx of [8,80]){R(x,cx,12,8,34,"#d8d4c8");R(x,cx-1,10,10,3,"#bfb8a8");R(x,cx-1,44,10,3,"#bfb8a8");R(x,cx+2,14,1,30,"#b0a898")}
+  for(let i=0;i<62;i++){const dy=Math.round(Math.sin(i/62*Math.PI)*8);R(x,17+i,25+dy,1,2,"#a8743c")}
+  R(x,28,26,5,5,"#d9a37a");R(x,28,25,5,2,"#2a1a0a");R(x,22,28,6,4,"#fff");R(x,24,29,1,1,"#c00");
+  R(x,33,29,18,5,"#c4352a");R(x,51,31,12,3,"#2a3a6a");R(x,63,31,3,3,"#fff");
+  R(x,35,21,3,1,"#fff");R(x,37,22,1,1,"#fff");R(x,35,23,3,1,"#fff");R(x,40,17,3,1,"#fff");R(x,42,18,1,1,"#fff");R(x,40,19,3,1,"#fff");
+  R(x,70,40,2,4,"#ddd");R(x,69,38,4,2,"#f06a2a");R(x,20,40,7,2,"#fff");R(x,20,42,7,2,"#e8e0c0")}
+ else if(name==="mustache"){R(x,0,0,96,48,"#2a1f3a");R(x,2,2,92,44,"#6b3a18");R(x,4,4,88,40,"#e8d4b8");
+  for(const ex of [28,56]){R(x,ex,10,12,8,"#fff");R(x,ex+4,11,5,6,"#3a2a1a");R(x,ex+6,13,2,2,"#000");R(x,ex-1,7,14,2,"#2a1a0a")}
+  R(x,44,16,8,10,"#d9a37a");R(x,34,24,28,3,"#1a1208");R(x,14,26,68,6,"#1a1208");R(x,10,30,20,6,"#1a1208");R(x,66,30,20,6,"#1a1208");R(x,6,34,14,4,"#1a1208");R(x,76,34,14,4,"#1a1208");R(x,4,37,6,3,"#1a1208");R(x,86,37,6,3,"#1a1208");R(x,40,36,16,2,"#b05a4a")}
+ else if(name==="tbank"){R(x,0,0,96,48,"#f2efe0");R(x,0,36,96,12,"#8a6a4a");R(x,0,36,96,2,"#a8845a");
+  R(x,4,6,34,24,"#fff");R(x,4,6,34,1,"#999");R(x,4,29,34,1,"#999");R(x,4,6,1,24,"#999");R(x,37,6,1,24,"#999");
+  const nc=["#ffd800","#ff8a8a","#8ae08a","#8ab8ff"];for(let r=0;r<3;r++)for(let c=0;c<4;c++)R(x,7+c*8,9+r*7,6,5,nc[(r+c)%4]);
+  R(x,40,26,14,10,"#333");R(x,41,27,12,8,"#3a6ad0");R(x,38,36,18,2,"#bbb");
+  R(x,64,10,10,10,"#d9a37a");R(x,64,9,10,3,"#222");R(x,66,14,2,1,"#000");R(x,70,14,2,1,"#000");R(x,66,18,4,1,"#a05a4a");
+  R(x,58,20,22,18,"#ffd800");R(x,56,22,4,14,"#ffd800");R(x,78,22,4,14,"#ffd800");R(x,66,25,6,2,"#111");R(x,68,27,2,6,"#111");R(x,66,20,1,6,"#2a6ae0");R(x,65,26,3,3,"#fff");
+  R(x,84,31,6,6,"#fff");R(x,90,32,2,3,"#fff");R(x,85,27,1,3,"#ddd");R(x,87,26,1,3,"#ddd");R(x,30,31,6,5,"#e8e0c0")}
+ else if(name==="legend"){R(x,0,0,96,48,"#3a2414");R(x,0,34,96,14,"#5a3a20");R(x,0,34,96,3,"#8a6a40");
+  R(x,4,10,28,2,"#8a6a40");R(x,64,10,28,2,"#8a6a40");
+  for(let i=0;i<5;i++){const c=["#2f7a3a","#6b3a18","#c4a030"][i%3];R(x,6+i*5,4,3,6,c);R(x,66+i*5,4,3,6,c)}
+  R(x,34,12,28,20,"#d4a82a");R(x,36,14,24,16,"#e8e0c8");R(x,43,16,6,6,"#d9a37a");R(x,43,15,6,2,"#222");R(x,41,22,10,6,"#222");R(x,52,22,5,6,"#fff");R(x,52,22,5,1,"#c00");R(x,47,10,2,2,"#ffd84a");
+  R(x,70,25,12,11,"#f0d070");R(x,68,23,14,3,"#fff");R(x,82,27,4,6,"#d8b850");R(x,84,29,2,2,"#3a2414");R(x,10,30,10,4,"#ddd")}
+ else if(name==="barjob"){R(x,0,0,96,48,"#2a1c10");R(x,6,5,30,18,"#2a3a2a");R(x,6,5,30,1,"#8a6a40");R(x,6,22,30,1,"#8a6a40");R(x,9,9,18,1,"#ddd");R(x,9,13,22,1,"#ddd");R(x,9,17,14,1,"#ddd");
+  R(x,58,18,30,3,"#aaa");for(let i=0;i<4;i++){R(x,60+i*7,12,3,8,["#c4352a","#ffd84a","#2f7a3a","#2a6ae0"][i]);R(x,61+i*7,21,1,4,"#aaa")}
+  R(x,44,18,8,8,"#d9a37a");R(x,44,17,8,3,"#4a2f1a");R(x,46,21,1,1,"#000");R(x,49,21,1,1,"#000");R(x,40,26,16,16,"#fff");R(x,43,30,10,12,"#2a4a2a");
+  R(x,0,38,96,10,"#6b4a30");R(x,0,38,96,2,"#8a6a40");R(x,70,32,7,7,"#f0d070");R(x,69,31,9,2,"#fff");R(x,77,33,3,4,"#d8b850");R(x,44,42,8,3,"#ffd84a");R(x,14,34,6,4,"#ddd")}
  else if(name==="army"){R(x,0,0,96,30,"#6a8a5a");R(x,0,30,96,18,"#55442e");
   R(x,12,10,36,22,"#4a5a3a");R(x,12,10,36,2,"#2f3a24");R(x,26,20,8,12,"#1a1f12");
   R(x,60,4,2,28,"#ddd");R(x,62,4,14,8,"#c4352a");R(x,67,6,4,4,"#ffd84a");
@@ -537,13 +564,17 @@ function render(){
   <li><b>Реальность:</b> в МГУ, как и в целом по стране, в срок защищают диссертацию лишь около 11% выпускников аспирантуры, так что провал здесь — обычное дело.</li></ul></div>
   <div class="grid"><button onclick="S.stage='start';save();render()">◀ Назад</button><button class="big c" onclick="startGame()">▶ НАЧАТЬ ИГРУ</button></div>`;return}
  if(S.over){
-  const army=S.g==="m"&&S.over.army&&S.job!=="t";const shield=S.g==="m"&&S.over.army&&S.job==="t";
-  app.innerHTML=`<h1>${S.over.win?"🏆 ":"💀 "}${S.over.t}</h1><div class="card"><canvas id="scene"></canvas><p>${S.over.txt}</p>
+  const bon=[];
+  const ov=S.over;
+  if(S.g==="m"&&ov.army&&S.job!=="t")bon.push({s:"army",t:"🪖 Дополнительная концовка",p:"Без аспирантуры отсрочки больше нет. Через пару месяцев в почтовом ящике лежит повестка, а потом — «Служу России!». Зато режим дня наконец-то стабильный."});
+  if(!ov.win&&ov.army&&S.job==="t")bon.push({s:"tbank",t:"💼 Бэклог закрыт, диссертация нет",p:"Степени нет, зато есть должность «"+TNAME[tLevel()]+"», синки по утрам, таски в джире и корпоративный мерч. «Давайте созвонимся» стало второй натурой, а диссертация осталась в статусе «когда-нибудь».<br>"+(S.g==="m"?"🛡 Отсрочка от армии действует: аккредитованная ИТ-компания, повестку не пришлют.":"Карьера в ИТ идёт, а кандидатская терпеливо ждёт в закладках.")});
+  if(S.dirUsed)bon.push({s:"mustache",t:"👁 Директор филиала",p:"<div style=\"text-align:center;font-size:17px;letter-spacing:1px\"><b>БОЛЬШИЕ УСЫ СМОТРЯТ</b></div>Один раз приказ об отчислении таинственно исчез со стола. Усы всё помнят."});
+  if((S.drinks||0)>=30&&ov.t!=="Спился")bon.push(ov.win?{s:"legend",t:"🍻 Почётный гость Братьев Крафт",p:"За годы аспирантуры ты столько раз заходил(а) в Братья Крафт, что бармен повесил на стену твою фотографию с дипломом. Теперь тебе наливают первую кружку за счёт заведения."}:{s:"barjob",t:"🍺 Тебя взяли в бар",p:"Бармен давно говорил, что ты знаешь ассортимент лучше, чем список литературы. Теперь ты стоишь за стойкой Братьев Крафт, а на кружке с твоим именем нет ни слова про диссертацию."});
+  app.innerHTML=`<h1>${ov.win?"🏆 ":"💀 "}${ov.t}</h1><div class="card"><canvas id="scene"></canvas><p>${ov.txt}</p>
   <div class="chips"><span class="chip">📑 статьи ${S.pubs}/3</span><span class="chip">📄 диссер ${S.diss.toFixed(0)}%</span><span class="chip">📝 экзамены ${S.exams.phil+S.exams.eng+S.exams.spec}/3</span><span class="chip">⏱ ${Math.floor(S.m/12)} г. ${S.m%12} мес.</span></div></div>
-  ${army?`<div class="card"><b>🪖 Дополнительная концовка</b><canvas id="scene2" style="margin-top:8px"></canvas><p>Без аспирантуры отсрочки больше нет. Через пару месяцев в почтовом ящике лежит повестка, а потом — «Служу России!». Зато режим дня наконец-то стабильный.</p></div>`:""}
-  ${shield?`<div class="card"><b>🛡 Отсрочка от армии</b><p>Тебя отчислили, но ты работаешь в аккредитованной ИТ-компании (Т-банк). Отсрочка действует, повестку не пришлют.</p></div>`:""}
+  ${bon.map((x,i)=>`<div class="card"><b>${x.t}</b><canvas id="b${i}" style="margin-top:8px"></canvas><p>${x.p}</p></div>`).join("")}
   <button class="big c" style="width:100%" onclick="reset()">↺ Играть заново</button>`;
-  drawScene("scene",S.over.sc);if(army)drawScene("scene2","army");return}
+  drawScene("scene",ov.sc);bon.forEach((x,i)=>drawScene("b"+i,x.s));return}
  const T={work:"🔬 Лаба",study:"📚 Учёба",job:"💼 Работа",life:"🏠 Жизнь"};
  let h=`<h1>🎓 ${TITLE}</h1>
  <canvas id="scene" style="margin-bottom:4px"></canvas><div class="top" style="margin-bottom:10px"><span>📍 ${PLACE[S.scene]||"ГЗ"}</span></div>
