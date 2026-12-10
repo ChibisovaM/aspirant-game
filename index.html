@@ -47,7 +47,7 @@ ul.rules{margin:0;padding-left:18px}ul.rules li{margin:5px 0;font-weight:normal;
 .zstamp{position:absolute;right:6px;top:92px;transform:rotate(-12deg);border:3px solid #c4352a;color:#c4352a;padding:2px 6px;font-size:11px;font-weight:bold;letter-spacing:1px;opacity:.9;background:rgba(241,228,192,.7)}
 .zpr{margin-top:10px;padding:6px 8px;border:2px dashed #7a1f1a;font-size:11.5px;line-height:1.4;font-weight:normal}.zpr b{color:#7a1f1a}
 .mcap{text-align:center;font-size:18px;letter-spacing:2px;margin:8px 0 2px;font-weight:bold}
-</style></head><body><div id="app"></div><div id="credit">По мотивам аспирантуры Маши Чиб: @ChibisovaM</div>
+</style></head><body><div id="app"></div><div id="credit">По мотивам аспирантуры Маши Чиб: @ChibisovaM &nbsp;·&nbsp; Version 11.0</div>
 <script>
 const MONTHS=["Сентябрь","Октябрь","Ноябрь","Декабрь","Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август"];
 const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
@@ -55,7 +55,7 @@ const rnd=()=>Math.random();
 const TOTAL=48,RENT={dorm:760,apt:30000},STIP=10000,KAF=20000,LIVING=6000,VISITS=6;
 const COOK=6000,COOKFOOD=45,CANTEEN=9000,PARIS_OPEN=350000,PARIS_COST=300000,WEDDING=300000,WEDDING_OPEN=350000,WED_GIFT=100000,SPOUSE_INC=30000,SPOUSE_COST=12000;
 const TPAY=[78000,130000,210000,320000],TNAME=["стажёр","джун","мидл","сеньор"],TREQ=3,MSUPAY=[15000,25000,40000],MNAME=["техник 1 категории","ведущий специалист","начальник отдела"],MSUREQ=1;
-const D={expFail:.57,writeBase:1.6,pubBase:.047,docRet1:.77,docRet2:.57,defCap:.85,docWait:8};
+const D={expFail:.6,writeBase:1.55,pubBase:.045,docRet1:.75,docRet2:.55,defCap:.85,docWait:8};
 const GTA_LINES=[
  "🎮 В ГТА 6 Люсия выходит из тюрьмы Леониды и решает начать новую жизнь. Ты тоже вышел(ла) из лаборатории. Почти одно и то же.",
  "🎮 Джейсон Дюваль возит запрещёнку для Брайана Хедера в обмен на крышу над головой. Типичный аспирант за комнату в общаге.",
@@ -111,6 +111,22 @@ const fmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g," ");
 function alcLabel(){const a=S.alc;return (a<10?"трезв":a<30?"навеселе":a<50?"пьян":a<70?"сильно пьян":"в хлам")+((S.crave||0)>=45?" · тянет":"")}
 function chk(){if(!S.parisOpen&&S.money>=PARIS_OPEN){S.parisOpen=1;say("🗼 Накоплено "+fmt(PARIS_OPEN)+" ₽! В разделе «Жизнь» открылась секретная кнопка: «Слетать в Париж».")}}
 
+const LESSONS=[
+ ["Занятие у англичанки ({n}). Выучил(а) 30 новых слов.",1.3,0,0,0,0],
+ ["Занятие ({n}): весь урок разбирали артикли. Скучно, но полезно.",1.0,-2,0,0,0],
+ ["Занятие ({n}): англичанка раздала статью по твоей теме. Неожиданно полезно.",1.8,0,0,.3,0],
+ ["Занятие ({n}): аудирование. Половину не поняли, но новые слова записал(а).",1.1,-1,0,0,0],
+ ["Занятие ({n}): англичанка в хорошем настроении, говорили про отпуск. Лёгкий урок.",.8,2,0,0,0],
+ ["Занятие ({n}): дебаты по теме диссертации на английском. Тяжело, но ярко.",2.0,0,4,0,.5],
+ ["Занятие ({n}): проверили домашнее. Ошибок много, но разбор запомнился.",1.5,-1,0,0,0],
+ ["Занятие ({n}): думал(а) о своих делах и почти ничего не запомнил(а).",.5,-1,0,0,0]];
+function lesson(){
+ const L=LESSONS[Math.floor(rnd()*LESSONS.length)],n=S.engVisits;
+ const g=L[1]*(.85+rnd()*.3)*(.85+Math.max(0,S.mood)/300);
+ S.sk.english+=g;S.mood+=L[2];S.energy-=L[3];if(L[4])S.sk.science+=L[4];if(L[5])S.sk.speech+=L[5];
+ say("🇬🇧 "+L[0].replace("({n})",n<=VISITS?"("+n+"/"+VISITS+")":"(допуск уже есть)"));
+ if(n===VISITS)say("✅ Минимум занятий выполнен: англичанка больше не может на тебя жаловаться.");
+}
 const examP=(sk,th)=>clamp((S.sk[sk]-th)/30+.68+(S.mood-50)/250+(S.energy-50)/400-alcPen()/2,.05,.97);
 const examD=(sk,th)=>S.sk[sk]<th-10?"ещё рано: не хватает подготовки":("шансы: "+(examP(sk,th)<.45?"низкие":examP(sk,th)<.7?"средние":"высокие"));
 function exam(k,sk,th,name){S.energy-=12;S.food-=5;if(k==="eng")S.lastEng=S.t;
@@ -140,7 +156,7 @@ work:[
    c:()=>!S.docs&&reqOK()&&S.energy>8,f:()=>{S.energy-=8;S.mood-=4;S.docs=1;S.docT=S.t;say("🗂 Документы поданы в диссертационный совет. Рассмотрение займёт около двух месяцев.")}}],
 study:[
  {sc:"fiz",n:"Ботать спецдисциплину",d:"наука +, ⚡−−",c:()=>S.energy>10,f:()=>{S.energy-=10;S.mood-=3;S.food-=3;S.sk.science+=1.3;say("🧠 Разобрал(а) пару билетов по спецдисциплине. Теорфиз смотрит с укором.")}},
- {sc:"fiz",n:"Ходить на английский",get d(){return"занятия "+S.engVisits+"/"+VISITS+" для допуска, английский +, ⚡−"},c:()=>S.energy>8,f:()=>{S.energy-=8;S.mood-=1;S.food-=3;S.sk.english+=1.3;S.lastEng=S.t;S.engVisits++;say("🇬🇧 Сходил(а) на занятие к англичанке ("+S.engVisits+"/"+VISITS+"). Выучил(а) 30 слов.")}},
+ {sc:"fiz",n:"Ходить на английский",get d(){return"занятия "+S.engVisits+"/"+VISITS+" для допуска, английский +, ⚡−"},c:()=>S.energy>8,f:()=>{S.energy-=8;S.mood-=1;S.food-=3;S.lastEng=S.t;S.engVisits++;lesson()}},
  {sc:"fiz",n:"История и философия науки",d:"философия +, ⚡−",c:()=>S.energy>8,f:()=>{S.energy-=8;S.mood-=3;S.food-=3;S.sk.phil+=1.4;say("🤔 Поппер, Кун, Лакатос смешались в голове.")}},
  {sc:"fiz",n:"Конференция «Ломоносов»",d:"бесплатно, тратит часть подготовки, ⚡−−",c:()=>S.energy>12&&S.sk.science>=15,f:()=>{S.energy-=12;S.sk.science-=5;S.food-=4;S.sk.speech+=1.5;
    if(rnd()<.5+S.sk.speech/200+(alcTone()?.08:0)-alcPen()){S.conf++;S.mood+=10;S.sk.science+=2;say("🎤 Доклад на «Ломоносове» зашёл. Апробация: "+S.conf)}else{S.mood-=3;say("🎤 Вопросов не было. Это хорошо или плохо?")}}},
@@ -220,25 +236,34 @@ function barAfter(){
  if(S.partner){S.love=Math.max(5,S.love-55);say("📵 К полудню на телефоне куча пропущенных от "+(S.g==="m"?"неё":"него")+". Разговор вышел тяжёлым: отношения сильно испортились.")}
 }
 const ABSURD=[
- ["🛍 Вайлдберриз: надувной фламинго для ванны, которой в ГЗ нет",2300],
- ["📦 Озон: трёхкилограммовая банка арахисовой пасты",2800],
- ["🛍 Вайлдберриз: подушка в форме пельменя",1900],
- ["📦 Озон: 200 стикеров «Не забыть защититься»",900],
- ["🛍 Вайлдберриз: тапки-крокодилы на три размера больше",1500],
- ["📦 Озон: мини-принтер для списка дел, которые всё равно не сделаешь",4200],
- ["🛍 Вайлдберриз: лампа-луна, как в лаборатории, только без радиации",3100],
- ["📦 Озон: набор для выращивания кристаллов",1700],
- ["🛍 Вайлдберриз: светящиеся носки с оленями",1200],
- ["📦 Озон: ложка для тапок и подставка для ложки для тапок",1100],
- ["🛍 Вайлдберриз: шапка-ушанка с динозавром",2600],
- ["📦 Озон: ковёр с принтом электронной схемы",5400]];
+ ["🛍 Вайлдберриз: надувной фламинго для ванны, которой в ГЗ нет",1800],
+ ["📦 Озон: трёхкилограммовая банка арахисовой пасты",1900],
+ ["🛍 Вайлдберриз: подушка в форме пельменя",1400],
+ ["📦 Озон: 200 стикеров «Не забыть защититься»",450],
+ ["🛍 Вайлдберриз: тапки-крокодилы на три размера больше",1100],
+ ["📦 Озон: мини-принтер для списка дел, которые всё равно не сделаешь",3900],
+ ["🛍 Вайлдберриз: лампа-луна, как в лаборатории, только без радиации",1800],
+ ["📦 Озон: набор для выращивания кристаллов",1300],
+ ["🛍 Вайлдберриз: светящиеся носки с оленями",700],
+ ["📦 Озон: ложка для тапок и подставка для ложки для тапок",600],
+ ["🛍 Вайлдберриз: шапка-ушанка с динозавром",2200],
+ ["📦 Озон: ковёр с принтом электронной схемы",8500],
+ ["🛍 Вайлдберриз: массажёр для шеи «после защиты»",4500],
+ ["📦 Озон: беспроводные наушники «как у всех»",5900],
+ ["🛍 Вайлдберриз: электрогриль на одного",6200],
+ ["📦 Озон: робот-пылесос, который будет бояться ГЗ",14900],
+ ["🛍 Вайлдберриз: кофемашина «для науки»",18900],
+ ["📦 Озон: монитор 27″, чтобы ссылки были виднее",16900]];
 const DELIVS=[
- ["🍣 суши-сет «на двоих»",3200,22],
- ["🍕 пицца на вечер",2100,18],
- ["🍔 бургеры и картошка",2400,18],
- ["🥡 вок с лапшой",1800,15],
- ["🌯 шаурма с двумя соусами",1300,12],
- ["🍱 роллы и мисо-суп",2900,20]];
+ ["🍣 суши-сет «на двоих»",3400,25],
+ ["🍕 две пиццы на вечер",2200,24],
+ ["🍔 бургеры и картошка",1700,16],
+ ["🥡 вок с лапшой",1200,15],
+ ["🌯 шаурма с двумя соусами",650,12],
+ ["🍱 роллы и мисо-суп",2900,22],
+ ["🍝 паста и салат из ресторана",2300,18],
+ ["🥘 хинкали и хачапури",2600,22],
+ ["🍱 бизнес-ланч с доставкой",1100,14]];
 const EXP=[
  ()=>{S.money-=6000;say("🖨 Печать и переплёт документов для кафедры: −6 000 ₽")},
  ()=>{S.money-=4000;say("🧺 В ГЗ сломалась стиралка. Прачечная и починка: −4 000 ₽")},
@@ -296,7 +321,21 @@ const DRUNK=[
  [()=>{S.energy-=10;S.mood-=5;say("🌫 Утро — белое пятно. На телефоне 14 фото из неизвестного места. Энергия −10, настроение −5.")},
   ()=>{S.boss-=3;S.mood-=4;say("🚑 Друзья вызвали скорую «на всякий случай». Научник потом спрашивал, что случилось. Лояльность −3.")},
   ()=>{S.money-=3000;S.energy-=8;say("🧾 Утром нашёл(ла) в кармане чек на 3 000 ₽ из бара. Что именно покупал(а), неясно. Энергия −8.")}]];
+function impulseStep(){
+ const P=Math.min(S.impulse||0,10);S.impulse=Math.max(0,(S.impulse||0)-.12);
+ if(S.money<15000)return;
+ if(rnd()<(.055+.025*P)*(S.money>150000?1.7:1)){
+  const n=1+Math.floor(rnd()*(1+P/3));let sum=0;
+  for(let i=0;i<n;i++){const pool=ABSURD.filter(x=>x[1]<=Math.max(3000,S.money*.12));const it=pool[Math.floor(rnd()*pool.length)];sum+=it[1]}
+  if(sum<=S.money*.5){S.money-=sum;S.mood+=1;comfort(1);inc("buy",n);inc("autoBuy",n);inc("absSum",sum);say("🛍 Сам(а) не заметил(а), как оформил(а) заказ на маркетплейсе ("+n+" шт.): −"+fmt(sum)+" ₽. Настроение +1.")}
+ }
+ if(S.food<85&&rnd()<(.06+.02*P)*(S.money>150000?1.5:1)){
+  const d=DELIVS[Math.floor(rnd()*DELIVS.length)];
+  if(d[1]<=S.money*.3){S.money-=d[1];S.food+=d[2];S.mood+=2;comfort(1);inc("deliv");inc("autoDeliv");inc("delivSum",d[1]);say("🛵 Рука сама открыла приложение доставки: "+d[0]+", −"+fmt(d[1])+" ₽, еды +"+d[2]+".")}
+ }
+}
 function chatterStep(){
+ impulseStep();
  if(rnd()<.10)say(MUSINGS[Math.floor(rnd()*MUSINGS.length)]);
  if(rnd()<.05){inc("news");FRIEND_NEWS[Math.floor(rnd()*FRIEND_NEWS.length)]()}
  if(rnd()<.045)MSU_EV[Math.floor(rnd()*MSU_EV.length)]();
@@ -313,15 +352,15 @@ const CARDS={
    {n:"Пойти",d:"−1 500 ₽ · 1 слот",ac:1,c:()=>S.money>=1500&&S.energy>3,f:()=>{S.money-=1500;S.energy-=5;S.mood+=14;S.friends+=18;S.alc+=drinkAmt();S.drinks=(S.drinks||0)+1;S.refuse=0;comfort(.5);inc("barYes");say("🍺 Сходил(а) с друзьями в бар. Посидели хорошо, дружба крепче. Настроение +14.")}},
    {n:"Отказаться",d:"риск обиды",f:()=>{S.refuse=(S.refuse||0)+1;inc("barNo");const p=clamp(.2+S.refuse*.15-(S.mood<35?.15:0)-(S.energy<25?.1:0)-(S.alc>45?.1:0),.05,.85);
      if(rnd()<p){S.friends-=15;S.mood-=3;say("😒 Друзья обиделись, что ты опять отказался(ась): «Совсем не выбираешься». Дружба −15.")}else{S.friends-=2;say("🙂 Друзья поняли: «Ладно, в другой раз». Дружба −2.")}}}]},
- shop:{t:"🛍 Маркетплейс зовёт",init:()=>({i:Math.floor(rnd()*ABSURD.length)}),x:p=>"В корзине лежит «"+ABSURD[p.i][0].replace(/^[^:]*: /,"")+"» за "+fmt(ABSURD[p.i][1])+" ₽, и значок «осталось 2 штуки».",
-  opts:p=>{const it=ABSURD[p.i];const buy=()=>{S.money-=it[1];inc("buy");inc("absSum",it[1]);comfort(1);if(rnd()<.35){S.mood-=2;say("📦 Заказ пришёл, и это совсем не то, что на фото: −"+fmt(it[1])+" ₽, настроение −2.")}else{S.mood+=5;say("📦 Заказ пришёл и неожиданно радует: −"+fmt(it[1])+" ₽, настроение +5.")}};
+ shop:{t:"🛍 Маркетплейс зовёт",init:()=>{const pool=ABSURD.map((x,i)=>i).filter(i=>ABSURD[i][1]<=Math.max(3000,S.money*.12));return{i:pool[Math.floor(rnd()*pool.length)]}},x:p=>"В корзине лежит «"+ABSURD[p.i][0].replace(/^[^:]*: /,"")+"» за "+fmt(ABSURD[p.i][1])+" ₽, и значок «осталось 2 штуки».",
+  opts:p=>{const it=ABSURD[p.i];const buy=()=>{S.money-=it[1];S.impulse=(S.impulse||0)+1.6;inc("buy");inc("absSum",it[1]);comfort(1);if(rnd()<.35){S.mood-=2;say("📦 Заказ пришёл, и это совсем не то, что на фото: −"+fmt(it[1])+" ₽, настроение −2.")}else{S.mood+=3;say("📦 Заказ пришёл и неожиданно радует: −"+fmt(it[1])+" ₽, настроение +3.")}};
    return[
    {n:"Купить",d:"−"+fmt(it[1])+" ₽",c:()=>S.money>=it[1],f:buy},
    {n:"Закрыть приложение",d:"сила воли",f:()=>{const pf=clamp(.15+(S.mood<35?.2:0)+(S.alc>30?.15:0)+(S.energy<25?.1:0),.05,.7);
-     if(rnd()<pf&&S.money>=it[1]){say("🛒 Рука сама нажала «купить»…");buy()}else{inc("nobuy");S.mood+=2;say("🧘 Устоял(а) и закрыл(а) приложение. Кошелёк целый, настроение +2.")}}}]}},
+     if(rnd()<pf&&S.money>=it[1]){say("🛒 Рука сама нажала «купить»…");buy()}else{inc("nobuy");S.impulse=Math.max(0,(S.impulse||0)-1);S.mood+=2;say("🧘 Устоял(а) и закрыл(а) приложение. Кошелёк целый, настроение +2.")}}}]}},
  deliv:{t:"🛵 Голодный вечер",init:()=>({i:Math.floor(rnd()*DELIVS.length)}),x:p=>"Холодильник пуст, а в приложении: "+DELIVS[p.i][0]+" за "+fmt(DELIVS[p.i][1])+" ₽.",
   opts:p=>{const d=DELIVS[p.i];return[
-   {n:"Заказать",d:"−"+fmt(d[1])+" ₽, еда +"+d[2],c:()=>S.money>=d[1],f:()=>{S.money-=d[1];S.food+=d[2];S.mood+=3;comfort(1);inc("deliv");inc("delivSum",d[1]);say("🛵 Курьер приехал быстро: "+d[0]+". −"+fmt(d[1])+" ₽, еда +"+d[2]+".")}},
+   {n:"Заказать",d:"−"+fmt(d[1])+" ₽, еда +"+d[2],c:()=>S.money>=d[1],f:()=>{S.money-=d[1];S.food+=d[2];S.mood+=3;S.impulse=(S.impulse||0)+.9;comfort(1);inc("deliv");inc("delivSum",d[1]);say("🛵 Курьер приехал быстро: "+d[0]+". −"+fmt(d[1])+" ₽, еда +"+d[2]+".")}},
    {n:"Потерпеть",d:"сытость не растёт",f:()=>{inc("noDeliv");if(S.food<40){S.mood-=3;say("🥣 Потерпел(а) на чае и сушках. Живот урчит, настроение −3.")}else say("🥣 Решил(а) обойтись тем, что есть дома.")}}]}},
  eng:{t:"📨 Докладная англичанки",x:()=>"Англичанка написала докладную в учебку: ты не ходишь на занятия.",
   opts:()=>[
@@ -397,8 +436,8 @@ function showCard(id,p){const d=CARDS[id];S.card={id:id,p:d.init?d.init():(p||nu
 function queueCard(id,p){if(!S.card)showCard(id,p);else{S.pend=S.pend||[];S.pend.push([id,p])}}
 function spawnCard(){
  S.cd=S.cd||{};
- const L=[["bar",3,()=>true],["shop",3,()=>true],["deliv",S.food<55?5:3,()=>true],["scam",1.5,()=>S.m>=4],["phone",1,()=>S.m>=3],["tooth",1,()=>true],["parents",1.5,()=>S.m>=2],["journal",1,()=>S.pubs<3&&S.m>=8],["cold",1,()=>true],["wedding",1,()=>S.m>=6],["seminar",1,()=>S.m>=4],["letter",1,()=>S.m>=6&&!S.letterSeen]]
-  .filter(e=>e[2]()&&(S.t-(S.cd[e[0]]||-99))>=16);
+ const L=[["bar",3,()=>true],["shop",4.5,()=>true],["deliv",S.food<55?7:4,()=>true],["scam",1.5,()=>S.m>=4],["phone",1,()=>S.m>=3],["tooth",1,()=>true],["parents",1.5,()=>S.m>=2],["journal",1,()=>S.pubs<3&&S.m>=8],["cold",1,()=>true],["wedding",1,()=>S.m>=6],["seminar",1,()=>S.m>=4],["letter",1,()=>S.m>=6&&!S.letterSeen]]
+  .filter(e=>e[2]()&&(S.t-(S.cd[e[0]]||-99))>=(e[0]==="shop"||e[0]==="deliv"?5:16));
  const tot=L.reduce((a,e)=>a+e[1],0);if(!tot)return;
  let r=rnd()*tot;for(const e of L){r-=e[1];if(r<=0){if(e[0]==="letter")S.letterSeen=1;showCard(e[0]);return}}
 }
@@ -501,7 +540,7 @@ function advanceSlot(){
  if(S.money>8000&&rnd()<(S.money>150000?.14:.08)){inc("exp");EXP[Math.floor(rnd()*EXP.length)]()}
  if(S.money>400000&&rnd()<.15)BIG[Math.floor(rnd()*BIG.length)]();
  chatterStep();
- if(!S.exams.eng&&S.t-S.lastEng>14&&rnd()<.3){S.lastEng=S.t-7;queueCard("eng")}
+ if(!S.exams.eng&&S.engVisits<VISITS&&S.t-S.lastEng>14&&rnd()<.3){S.lastEng=S.t-7;queueCard("eng")}
  const r=rnd();
  if(S.house==="dorm"){
   if(r<.09){S.alc+=drinkAmt();S.mood+=6;S.food-=10;S.energy-=12;S.money-=1000;S.skip=1;S.scene="party";
@@ -563,7 +602,7 @@ function act(i){
     if((S.crave||0)>=40&&gp("crave",6))c.push("crave");
     if(S.alc>=15&&S.alc<36&&gp("idea",14))c.push("idea");
     if(c.length&&rnd()<.35)showCard(c[Math.floor(rnd()*c.length)]);
-    else if(S.cardGap>=5&&rnd()<.15)spawnCard()}}
+    else if(S.cardGap>=3&&rnd()<.22)spawnCard()}}
  };
 })();
 function cheat(k){
@@ -902,7 +941,7 @@ function zachHTML(){
   ["🛵 Доставок",(st.deliv||0)+" на "+fmt(st.delivSum||0)+" ₽"],
   ["🍻 Выпито раз · пик",(S.drinks||0)+" · "+Math.round(st.maxAlc||0)],
   ["😴 Сон",actN("Спать")+" раз"],
-  ["🛍 Покупок на маркетплейсах",(st.buy||0)+" на "+fmt(st.absSum||0)+" ₽"],
+  ["🛍 Покупок на маркетплейсах",(st.buy||0)+" на "+fmt(st.absSum||0)+" ₽"+(st.autoBuy?" · сам(а) "+st.autoBuy:"")],
   ["💰 Баланс · пик",fmt(S.money)+" · "+fmt(st.peak||0)+" ₽"],
   ["❤️ Любовь",(S.married?"в браке":S.partner?"есть партнёр":"один/одна")+", свиданий "+actN("Свидание")],
   ["🗼 Париж",S.paris?"был(а)":"не был(а)"]];
