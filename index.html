@@ -649,8 +649,13 @@ function act(i){
 let cheatOk=false;try{localStorage.removeItem("cheatok")}catch(e){}
 function toggleCheat(){S.cheat=!S.cheat;S.pad=(S.cheat&&!cheatOk)?"":null;S.padErr=0;render()}
 function padKey(d){if(cheatOk)return;S.pad=(S.pad||"")+d;S.padErr=0;
- if(S.pad.length>=4){if(S.pad==="1643"){cheatOk=true;S.pad=null;S.cheat=true}else{S.pad="";S.padErr=1}}
+ if(S.pad.length>=4){if(S.pad==="1984"){S.pad=null;S.cheat=false;openStats();return}if(S.pad==="1643"){cheatOk=true;S.pad=null;S.cheat=true}else{S.pad="";S.padErr=1}}
  render()}
+let statsOpen=false,kbuf="";
+function openStats(){statsOpen=true;render();loadStats()}
+function closeStats(){statsOpen=false;render()}
+function statsBox(){return `<div class="card" id="gstats" style="margin-top:10px"><h2>📊 Статистика прохождений <button onclick="loadStats()" style="font-size:11px;padding:2px 6px;width:auto;min-width:0">↻</button> <button onclick="closeStats()" style="font-size:11px;padding:2px 6px;width:auto;min-width:0">✕</button></h2><div id="gsbody">Загружаю статистику…</div></div>`}
+document.addEventListener("keydown",e=>{const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return;if(!/^\d$/.test(e.key))return;kbuf=(kbuf+e.key).slice(-4);if(kbuf==="1984"&&S&&S.stage!=="start"&&S.stage!=="rules"&&!S.over){kbuf="";openStats()}});
 function padBack(){S.pad=(S.pad||"").slice(0,-1);render()}
 function padHTML(){const p=S.pad||"";const dots=[0,1,2,3].map(i=>i<p.length?"●":"○").join(" ");
  const locked=!cheatOk,dis=locked?"disabled":"";
@@ -1019,6 +1024,7 @@ function drawAvatarRec(id,r){const old=S.look;S.look=r.look||null;try{drawAvatar
 const END_COLORS=["#d9534f","#e8a43a","#5b8fd9","#8a63c7","#3fb6a8","#c26a8a","#8d9a3a","#7a7a86","#e07a4a","#4a7a5a"];
 function endColor(name,i){return /кандидат|защит(ил|ит)/i.test(name)&&!/провал/i.test(name)?"#3fae5a":END_COLORS[i%END_COLORS.length]}
 function showStats(d,stale){
+ window.__gst=d;
  const box=document.getElementById("gsbody");if(!box)return;
  const total=+d.total||0;
  if(!total){box.innerHTML="<div>Пока нет сыгранных партий. Ты будешь первым(ой)!</div>";return}
@@ -1100,7 +1106,9 @@ function render(){
  if(rare.length){h+=`<div class="sep"></div>`;rare.forEach(p=>h+=btn(p[0],p[1]))}
  h+=`</div><div style="margin-top:12px;display:flex;gap:8px;align-items:center"><button onclick="if(confirm('Начать игру заново? Текущий прогресс будет потерян.'))reset()" style="font-size:12px">↺ играть заново</button><button onclick="toggleCheat()" style="font-size:10px;padding:4px 8px;opacity:.7">читы</button></div>`;
  if(S.cheat)h+=padHTML();
+ if(statsOpen)h+=statsBox();
  app.innerHTML=h;
+ if(statsOpen&&window.__gst)showStats(window.__gst,false);
  drawScene("scene",S.scene);drawAvatar("av",S.g,S.mood,S.alc,S.paris,S.book,S.married);
 }
 render();
