@@ -569,7 +569,7 @@ function docsStep(){
  if(S.docs!==1||S.t-S.docT<D.docWait)return;
  const p=S.returns===0?D.docRet1:D.docRet2;
  if(rnd()<p){S.returns++;S.docs=0;S.book=1;S.diss=Math.max(0,S.diss-12);S.mood-=8;S.scene="fiz";
-  say("📕 Учёный секретарь вернул документы: не хватает подписей и справок, часть глав надо переделать. Научник: «Вот это мы лопухнулись». Диссертация −12%, придётся дорабатывать и подавать заново. Зато красная книжечка диссертации уже в руках.")}
+  say("📕 Учёный секретарь вернул документы: не хватает подписей и справок, часть глав надо переделать. Научник: «Вы лопухнулись!». Диссертация −12%, придётся дорабатывать и подавать заново. Зато красная книжечка диссертации уже в руках.")}
  else{S.docs=2;say("✅ Диссовет принял документы. Назначена дата защиты!")}
 }
 function advanceSlot(){
@@ -646,12 +646,27 @@ function act(i){
     else if(S.cardGap>=3&&rnd()<.22)spawnCard()}}
  };
 })();
+let cheatOk=false;try{cheatOk=localStorage.getItem("cheatok")==="1"}catch(e){}
+function toggleCheat(){S.cheat=!S.cheat;S.pad=(S.cheat&&!cheatOk)?"":null;S.padErr=0;render()}
+function padKey(d){if(cheatOk)return;S.pad=(S.pad||"")+d;S.padErr=0;
+ if(S.pad.length>=4){if(S.pad==="1643"){cheatOk=true;try{localStorage.setItem("cheatok","1")}catch(e){}S.pad=null;S.cheat=true}else{S.pad="";S.padErr=1}}
+ render()}
+function padBack(){S.pad=(S.pad||"").slice(0,-1);render()}
+function padHTML(){const p=S.pad||"";const dots=[0,1,2,3].map(i=>i<p.length?"●":"○").join(" ");
+ const locked=!cheatOk,dis=locked?"disabled":"";
+ const btns=[CHEATNAMES.map((n,i)=>`<button ${dis} onclick="cheat(${i+1})">${n}</button>`).join("")];
+ let h=`<div class="card" style="margin-top:10px"><h2>🔐 Читы</h2>`;
+ if(locked)h+=`<div style="margin:6px 0">Узнайте пароль у Маши Чибисовой</div><div style="font-size:22px;letter-spacing:4px;margin:6px 0">${dots}</div>${S.padErr?'<div style="color:#c33;font-size:12px;margin-bottom:6px">Неверный пароль</div>':""}<div class="grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px">${[1,2,3,4,5,6,7,8,9].map(n=>`<button onclick="padKey(${n})">${n}</button>`).join("")}<button onclick="padBack()">⌫</button><button onclick="padKey(0)">0</button><button onclick="S.cheat=false;S.pad=null;render()">✕</button></div>`;
+ return h+`<div class="grid">${btns}</div></div>`}
+const CHEATNAMES=["Бабки, сука, бабки", "Саров", "Это было не просто смело", "Бонжур", "Белый список", "Навайбкодил"];
 function cheat(k){
- if(S.over)return;S.cheated=1;
+ if(S.over||!cheatOk)return;S.cheated=1;
  if(k===1){S.money+=100000;say("💸 Чит «Бабки, сука, бабки»: на счёт упало +100 000 ₽.")}
  else if(k===2){if(S.dir)say("🧙 Чит «Саров»: научник и так уже директор филиала.");else{S.dir=1;say("🧙 Чит «Саров»: ваш научник стал директором филиала. Продуктивность чуть упала, зато один раз он отмажет от отчисления.")}}
- else if(k===3){S.exams={phil:1,eng:1,spec:1};S.engVisits=VISITS;S.pubs=3;S.reports=3;S.conf=2;S.diss=100;S.data=Math.max(S.data,70);say("📕 Чит «Лопухнулись?»: все статьи, экзамены, занятия, отчёты и конференции засчитаны, диссертация дописана. Осталось пройти предзащиту и подать документы.")}
+ else if(k===3){S.job="t";S.shifts=Math.max(S.shifts||0,TREQ);S.career=Math.max(S.career||0,55);say("💼 Чит «Это было не просто смело»: ты достиг(ла) максимального уровня карьеры в Т-банке — "+TNAME[3]+".")}
  else if(k===4){if(S.paris)say("🗼 Чит «Бонжур»: ты уже был(а) в Париже, берет остался при тебе.");else{S.parisOpen=1;S.parisFree=1;say("🗼 Чит «Бонжур»: в разделе «Жизнь» открылась кнопка «Слетать в Париж», поездка бесплатна.")}}
+ else if(k===5){S.pubs=3;say("📑 Чит «Белый список»: все три статьи приняты.")}
+ else if(k===6){S.diss=100;S.data=Math.max(S.data,70);say("🤖 Чит «Навайбкодил»: ИИ дописал весь диссер, 100%.")}
  chk();save();render();
 }
 function check(){
@@ -1082,8 +1097,8 @@ function render(){
  for(let i=0;i<list.length;i++){const a=list[i];if(a.rare||(a.vis&&!a.vis()))continue;if(a.pair&&list[i+1]){h+=`<div class="pair">${btn(a,i)}${btn(list[i+1],i+1)}</div>`;i++}else h+=btn(a,i)}
  const rare=list.map((a,i)=>[a,i]).filter(p=>p[0].rare&&(!p[0].vis||p[0].vis()));
  if(rare.length){h+=`<div class="sep"></div>`;rare.forEach(p=>h+=btn(p[0],p[1]))}
- h+=`</div><div style="margin-top:12px;display:flex;gap:8px;align-items:center"><button onclick="if(confirm('Сбросить игру?'))reset()" style="font-size:12px">↺ сброс</button><button onclick="S.cheat=!S.cheat;render()" style="font-size:10px;padding:4px 8px;opacity:.7">читы</button></div>`;
- if(S.cheat)h+=`<div class="card" style="margin-top:10px"><h2>🔐 Чит-коды</h2><div class="grid"><button onclick="cheat(1)">Бабки, сука, бабки</button><button onclick="cheat(2)">Саров</button><button onclick="cheat(3)">Лопухнулись?</button><button onclick="cheat(4)">Бонжур</button></div></div>`;
+ h+=`</div><div style="margin-top:12px;display:flex;gap:8px;align-items:center"><button onclick="if(confirm('Начать игру заново? Текущий прогресс будет потерян.'))reset()" style="font-size:12px">↺ играть заново</button><button onclick="toggleCheat()" style="font-size:10px;padding:4px 8px;opacity:.7">читы</button></div>`;
+ if(S.cheat)h+=padHTML();
  app.innerHTML=h;
  drawScene("scene",S.scene);drawAvatar("av",S.g,S.mood,S.alc,S.paris,S.book,S.married);
 }
