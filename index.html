@@ -569,7 +569,7 @@ function docsStep(){
  if(S.docs!==1||S.t-S.docT<D.docWait)return;
  const p=S.returns===0?D.docRet1:D.docRet2;
  if(rnd()<p){S.returns++;S.docs=0;S.book=1;S.diss=Math.max(0,S.diss-12);S.mood-=8;S.scene="fiz";
-  say("📕 Учёный секретарь вернул документы: не хватает подписей и справок, часть глав надо переделать. Научник: «Вы лопухнулись!». Диссертация −12%, придётся дорабатывать и подавать заново. Зато красная книжечка диссертации уже в руках.")}
+  say("📕 Учёный секретарь вернул документы: не хватает подписей и справок, часть глав надо переделать. Научник: «Вот это мы лопухнулись...». Диссертация −12%, придётся дорабатывать и подавать заново. Зато красная книжечка диссертации уже в руках.")}
  else{S.docs=2;say("✅ Диссовет принял документы. Назначена дата защиты!")}
 }
 function advanceSlot(){
@@ -646,18 +646,19 @@ function act(i){
     else if(S.cardGap>=3&&rnd()<.22)spawnCard()}}
  };
 })();
-let cheatOk=false;try{cheatOk=localStorage.getItem("cheatok")==="1"}catch(e){}
+let cheatOk=false;try{localStorage.removeItem("cheatok")}catch(e){}
 function toggleCheat(){S.cheat=!S.cheat;S.pad=(S.cheat&&!cheatOk)?"":null;S.padErr=0;render()}
 function padKey(d){if(cheatOk)return;S.pad=(S.pad||"")+d;S.padErr=0;
- if(S.pad.length>=4){if(S.pad==="1643"){cheatOk=true;try{localStorage.setItem("cheatok","1")}catch(e){}S.pad=null;S.cheat=true}else{S.pad="";S.padErr=1}}
+ if(S.pad.length>=4){if(S.pad==="1643"){cheatOk=true;S.pad=null;S.cheat=true}else{S.pad="";S.padErr=1}}
  render()}
 function padBack(){S.pad=(S.pad||"").slice(0,-1);render()}
 function padHTML(){const p=S.pad||"";const dots=[0,1,2,3].map(i=>i<p.length?"●":"○").join(" ");
  const locked=!cheatOk,dis=locked?"disabled":"";
- const btns=[CHEATNAMES.map((n,i)=>`<button ${dis} onclick="cheat(${i+1})">${n}</button>`).join("")];
- let h=`<div class="card" style="margin-top:10px"><h2>🔐 Читы</h2>`;
- if(locked)h+=`<div style="margin:6px 0">Узнайте пароль у Маши Чибисовой</div><div style="font-size:22px;letter-spacing:4px;margin:6px 0">${dots}</div>${S.padErr?'<div style="color:#c33;font-size:12px;margin-bottom:6px">Неверный пароль</div>':""}<div class="grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px">${[1,2,3,4,5,6,7,8,9].map(n=>`<button onclick="padKey(${n})">${n}</button>`).join("")}<button onclick="padBack()">⌫</button><button onclick="padKey(0)">0</button><button onclick="S.cheat=false;S.pad=null;render()">✕</button></div>`;
- return h+`<div class="grid">${btns}</div></div>`}
+ const btns=[CHEATORDER.map(i=>`<button ${dis} onclick="cheat(${i+1})">${CHEATNAMES[i]}</button>`).join("")];
+ let h=`<div class="card" style="margin-top:10px"><h2>🔐 Читы${locked?` <span style="font-size:12px;font-weight:normal;opacity:.85">(узнай пароль у Маши Чиб)</span>`:""}</h2>`;
+ if(locked)h+=`<div style="font-size:22px;letter-spacing:4px;margin:6px 0">${dots}</div>${S.padErr?'<div style="color:#c33;font-size:12px;margin-bottom:6px">Неверный пароль</div>':""}<div class="grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px">${[1,2,3,4,5,6,7,8,9].map(n=>`<button onclick="padKey(${n})">${n}</button>`).join("")}<button onclick="padBack()">⌫</button><button onclick="padKey(0)">0</button><button onclick="S.cheat=false;S.pad=null;render()">✕</button></div>`;
+ return h+`<div class="grid" style="grid-template-columns:1fr 1fr">${btns}</div></div>`}
+const CHEATORDER=[0,2,1,3,4,5];
 const CHEATNAMES=["Бабки, сука, бабки", "Саров", "Это было не просто смело", "Бонжур", "Белый список", "Навайбкодил"];
 function cheat(k){
  if(S.over||!cheatOk)return;S.cheated=1;
