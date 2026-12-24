@@ -1000,14 +1000,21 @@ function sendGame(){
  S.sent=1;save();
  return fetch(STATS_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(gameRecord())}).catch(()=>{S.sent=0})}
 function drawAvatarRec(id,r){const old=S.look;S.look=r.look||null;try{drawAvatar(id,r.g==="f"?"f":"m",+r.avm||50,+r.alc||0,r.paris,r.book,r.married)}finally{S.look=old}}
+const END_COLORS=["#d9534f","#e8a43a","#5b8fd9","#8a63c7","#3fb6a8","#c26a8a","#8d9a3a","#7a7a86","#e07a4a","#4a7a5a"];
+function endColor(name,i){return /кандидат|защит(ил|ит)/i.test(name)&&!/провал/i.test(name)?"#3fae5a":END_COLORS[i%END_COLORS.length]}
 function showStats(d,stale){
  const box=document.getElementById("gsbody");if(!box)return;
  const total=+d.total||0;
  if(!total){box.innerHTML="<div>Пока нет сыгранных партий. Ты будешь первым(ой)!</div>";return}
  const pc=n=>Math.round(100*n/total);
- const ends=Object.entries(d.ends||{}).sort((a,b)=>b[1]-a[1]).slice(0,6);
- let h=`<div style="margin-bottom:8px">Партий сыграно: <b>${total}</b> · защитились: <b>${pc(+d.win||0)}%</b></div>`;
- ends.forEach(([k,c])=>{h+=`<div class="bar"><span><b>${esc(k)}</b><i>${pc(c)}%</i></span><div class="track"><div class="fill" style="width:${pc(c)}%;background:var(--ac)"></div></div></div>`});
+ const ends=Object.entries(d.ends||{}).sort((a,b)=>b[1]-a[1]);
+ let ci=0;const cols=ends.map(([k])=>endColor(k,/кандидат|защит(ил|ит)/i.test(k)&&!/провал/i.test(k)?0:ci++));
+ let h=`<div style="margin-bottom:8px">Защитились: <b>${pc(+d.win||0)}%</b></div>`;
+ h+=`<div style="display:flex;height:26px;border:2px solid #000;overflow:hidden">`;
+ ends.forEach(([k,c],i)=>{const w=100*c/total;h+=`<div title="${esc(k)}: ${pc(c)}%" style="width:${w}%;background:${cols[i]};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;color:#fff;text-shadow:0 1px 1px #000;overflow:hidden;white-space:nowrap">${w>=7?pc(c)+"%":""}</div>`});
+ h+=`</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:8px;font-size:12px">`;
+ ends.forEach(([k,c],i)=>{h+=`<div style="display:flex;gap:6px;align-items:flex-start;min-width:0"><span style="flex:none;width:12px;height:12px;margin-top:2px;background:${cols[i]};border:1px solid #000"></span><span style="min-width:0;word-break:break-word">${esc(k)} · ${pc(c)}%</span></div>`});
+ h+=`</div>`;
  const last=(d.last||[]).slice(0,5);
  if(last.length){h+=`<h2 style="margin-top:12px">🕒 Последние партии</h2>`;
   last.forEach((r,i)=>{const dt=r.ts?new Date(+r.ts):null;const ds=dt&&!isNaN(dt)?String(dt.getDate()).padStart(2,"0")+"."+String(dt.getMonth()+1).padStart(2,"0"):"";
