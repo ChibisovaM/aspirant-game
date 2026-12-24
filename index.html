@@ -127,6 +127,7 @@ function lesson(){
  if(n===VISITS)say("✅ Минимум занятий выполнен: англичанка больше не может на тебя жаловаться.");
 }
 const examP=(sk,th)=>clamp((S.sk[sk]-th)/30+.68+(S.mood-50)/250+(S.energy-50)/400-alcPen()/2,.05,.97);
+const examD2=(sk,th)=>"шансы: "+(examP(sk,th)<.45?"низкие":examP(sk,th)<.7?"средние":"высокие");
 const examD=(sk,th)=>S.sk[sk]<th-10?"ещё рано: не хватает подготовки":("шансы: "+(examP(sk,th)<.45?"низкие":examP(sk,th)<.7?"средние":"высокие"));
 function exam(k,sk,th,name){S.energy-=12;S.food-=5;if(k==="eng")S.lastEng=S.t;
  const p=examP(sk,th);
@@ -160,7 +161,7 @@ study:[
  {sc:"fiz",n:"Конференция «Ломоносов»",d:"бесплатно, тратит часть подготовки, ⚡−−",c:()=>S.energy>12&&S.sk.science>=15,f:()=>{S.energy-=12;S.sk.science-=5;S.food-=4;S.sk.speech+=1.5;
    if(rnd()<.5+S.sk.speech/200+(alcTone()?.08:0)-alcPen()){S.conf++;S.mood+=10;S.sk.science+=2;say("🎤 Доклад на «Ломоносове» зашёл. Апробация: "+S.conf)}else{S.mood-=3;say("🎤 Вопросов не было. Это хорошо или плохо?")}}},
  {sc:"fiz",n:"Сдать философию науки",get d(){return examD("phil",40)},rare:1,c:()=>!S.exams.phil&&S.energy>12&&S.sk.phil>=30,f:()=>exam("phil","phil",40,"Философия науки")},
- {sc:"fiz",n:"Сдать английский",rare:1,get d(){return S.engVisits>=VISITS?examD("english",45):"нужен допуск: занятия "+S.engVisits+"/"+VISITS},c:()=>!S.exams.eng&&S.energy>12&&S.engVisits>=VISITS&&S.sk.english>=35,f:()=>exam("eng","english",45,"Английский язык")},
+ {sc:"fiz",n:"Сдать английский",rare:1,get d(){return S.engVisits>=VISITS?examD2("english",45):"нужен допуск: занятия "+S.engVisits+"/"+VISITS},c:()=>!S.exams.eng&&S.energy>12&&S.engVisits>=VISITS,f:()=>exam("eng","english",45,"Английский язык")},
  {sc:"fiz",n:"Сдать спецдисциплину",get d(){return examD("science",40)},rare:1,c:()=>!S.exams.spec&&S.energy>12&&S.sk.science>=30,f:()=>exam("spec","science",40,"Спецдисциплина")}],
 job:[
  {sc:"home",n:"Подработать репетитором",d:"+6000 ₽ (3 урока по ~2000), речь +, ⚡−−",c:()=>S.energy>12,f:()=>{S.energy-=12;S.mood-=3;S.food-=4;S.money+=6000;S.sk.speech+=.6;say("👩‍🏫 Провёл(а) три урока по физике. +6 000 ₽")}},
@@ -642,7 +643,7 @@ function act(i){
  };
 })();
 function cheat(k){
- if(S.over)return;
+ if(S.over)return;S.cheated=1;
  if(k===1){S.money+=100000;say("💸 Чит «Бабки, сука, бабки»: на счёт упало +100 000 ₽.")}
  else if(k===2){if(S.dir)say("🧙 Чит «Саров»: научник и так уже директор филиала.");else{S.dir=1;say("🧙 Чит «Саров»: ваш научник стал директором филиала. Продуктивность чуть упала, зато один раз он отмажет от отчисления.")}}
  else if(k===3){S.exams={phil:1,eng:1,spec:1};S.engVisits=VISITS;S.pubs=3;S.reports=3;S.conf=2;S.diss=100;S.data=Math.max(S.data,70);say("📕 Чит «Лопухнулись?»: все статьи, экзамены, занятия, отчёты и конференции засчитаны, диссертация дописана. Осталось пройти предзащиту и подать документы.")}
@@ -974,6 +975,48 @@ function zachHTML(){
  <table class="ztab">${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>
  <div class="zh2">ДОСТИЖЕНИЯ</div>${ach.map(a=>`<div class="zai"><span>${a.i}</span><div><b>«${a.t}»</b><br><small>${a.s}</small></div></div>`).join("")}</div></div>`;
 }
+
+/* ---------- ОБЩАЯ СТАТИСТИКА ---------- */
+const STATS_URL="https://script.google.com/macros/s/AKfycbxlwiP6a4XzD8bm8YJt-fYPMb3ZctmX3JjcU2EtSVtvVrHvsJoN2D0WpjGQR-yhkR-o/exec";
+function cleanName(v){
+ let t=String(v||"").replace(/<[^>]*>/g," ").replace(/[<>]/g," ")
+  .replace(/(https?:\/\/|www\.|t\.me\/)\S*/gi," ")
+  .replace(/[\w\u0400-\u04FF-]+\.(ru|com|net|org|io|me|su|xyz|info|рф|ly|gl|gg|tk|cc|co|bz|by|ua|kz|app|dev)\b\S*/gi," ")
+  .replace(/\s+/g," ").trim();
+ return Array.from(t).slice(0,20).join("").trim()}
+function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function gameRecord(){
+ const ov=S.over;if(!S.gid)S.gid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+ const nm=cleanName(S.name);
+ return{gid:S.gid,name:nm,show:(S.showName&&nm)?1:0,g:S.g==="f"?"f":"m",out:ov.t,win:ov.win?1:0,months:S.m,
+  avm:ov.win?90:30,alc:Math.round(S.alc||0),paris:S.paris?1:0,book:S.book?1:0,married:S.married?1:0,look:S.look||null,
+  pubs:S.pubs,diss:Math.round(S.diss||0),money:Math.round(S.money||0),ver:"11.0",cheated:S.cheated?1:0}}
+function sendGame(){
+ if(!STATS_URL||S.sent||!S.over)return Promise.resolve();
+ S.sent=1;save();
+ return fetch(STATS_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(gameRecord())}).catch(()=>{S.sent=0})}
+function drawAvatarRec(id,r){const old=S.look;S.look=r.look||null;try{drawAvatar(id,r.g==="f"?"f":"m",+r.avm||50,+r.alc||0,r.paris,r.book,r.married)}finally{S.look=old}}
+function showStats(d,stale){
+ const box=document.getElementById("gsbody");if(!box)return;
+ const total=+d.total||0;
+ if(!total){box.innerHTML="<div>Пока нет сыгранных партий. Ты будешь первым(ой)!</div>";return}
+ const pc=n=>Math.round(100*n/total);
+ const ends=Object.entries(d.ends||{}).sort((a,b)=>b[1]-a[1]).slice(0,6);
+ let h=`<div style="margin-bottom:8px">Партий сыграно: <b>${total}</b> · защитились: <b>${pc(+d.win||0)}%</b></div>`;
+ ends.forEach(([k,c])=>{h+=`<div class="bar"><span><b>${esc(k)}</b><i>${pc(c)}%</i></span><div class="track"><div class="fill" style="width:${pc(c)}%;background:var(--ac)"></div></div></div>`});
+ const last=(d.last||[]).slice(0,5);
+ if(last.length){h+=`<h2 style="margin-top:12px">🕒 Последние партии</h2>`;
+  last.forEach((r,i)=>{const dt=r.ts?new Date(+r.ts):null;const ds=dt&&!isNaN(dt)?String(dt.getDate()).padStart(2,"0")+"."+String(dt.getMonth()+1).padStart(2,"0"):"";
+   h+=`<div class="row" style="margin:6px 0;gap:8px"><canvas id="ga${i}" style="width:32px;height:48px;flex:none"></canvas><div style="flex:1;min-width:0"><div><b>${esc(r.name||"Аноним")}</b></div><div style="font-size:12px">${r.win?"🏆":"💀"} ${esc(r.out)}</div><div style="font-size:11px;opacity:.7">⏱ ${Math.floor((+r.months||0)/12)} г. ${(+r.months||0)%12} мес.${ds?" · "+ds:""}</div></div></div>`})}
+ if(stale)h+=`<div style="font-size:11px;opacity:.6;margin-top:6px">Нет связи с сервером: показаны сохранённые данные.</div>`;
+ box.innerHTML=h;
+ last.forEach((r,i)=>{try{drawAvatarRec("ga"+i,r)}catch(e){}})}
+function loadStats(){
+ if(!STATS_URL)return;
+ const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),6000);
+ fetch(STATS_URL+(STATS_URL.indexOf("?")>=0?"&":"?")+"t="+Date.now(),{signal:ctl.signal}).then(r=>r.json()).then(d=>{clearTimeout(tm);try{localStorage.setItem("gstats",JSON.stringify(d))}catch(e){}showStats(d,false)})
+ .catch(()=>{clearTimeout(tm);let c=null;try{c=JSON.parse(localStorage.getItem("gstats"))}catch(e){}if(c)showStats(c,true);else{const b=document.getElementById("gstats");if(b)b.style.display="none"}})}
+function statsFlow(){if(!STATS_URL)return;Promise.race([sendGame(),new Promise(r=>setTimeout(r,5000))]).then(loadStats)}
 function render(){
  const app=document.getElementById("app");
  if(S.stage==="start"){
@@ -982,7 +1025,8 @@ function render(){
   <div class="card"><b>Кто ты?</b><div class="grid" style="margin-top:8px">
    <button class="${S.g==="m"?"sel":""}" onclick="S.name=document.getElementById('nm').value;S.g='m';render()">♂ Аспирант<small>есть армейская концовка при отчислении, провале защиты и конце срока</small></button>
    <button class="${S.g==="f"?"sel":""}" onclick="S.name=document.getElementById('nm').value;S.g='f';render()">♀ Аспирантка<small>без армии, но с теми же дедлайнами</small></button></div>
-   <div style="margin-top:8px"><input id="nm" type="text" placeholder="Имя (необязательно)" value="${S.name||""}"></div></div>
+   <div style="margin-top:8px"><input id="nm" type="text" placeholder="Имя (необязательно)" value="${S.name||""}" maxlength="20"></div>
+   <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px"><input type="checkbox" ${S.showName?"checked":""} onchange="S.showName=this.checked" style="width:auto;margin:0"> Показывать имя в статистике</label></div>
   <div class="card"><b>Где жить?</b><div class="grid" style="margin-top:8px">
    <button class="${S.house==="dorm"?"sel":""}" onclick="S.name=document.getElementById('nm').value;S.house='dorm';render()">🏛 ГЗ (общага)<small>760 ₽/мес. Дёшево, но соседи шумят и устраивают попойки, пропуская слоты</small></button>
    <button class="${S.house==="apt"?"sel":""}" onclick="S.name=document.getElementById('nm').value;S.house='apt';render()">🏢 Квартира с друзьями<small>30 000 ₽/мес. Тишина, лучше сон и настроение, иногда ужины с друзьями</small></button></div></div>
@@ -997,6 +1041,7 @@ function render(){
   <li><b>Деньги:</b> 10 000 ₽ стипендии и около 18 000 ₽ доплаты кафедры (зависит от науки и отношений с научником), минус жильё и быт. Траты на еду, доставку и покупки задают образ жизни и настроение.</li>
   <li><b>Работа:</b> Т-банк платит больше, но съедает время. В МГУ платят меньше, график гибкий.</li>
   <li><b>Карточки выбора 🃏:</b> иногда в игре появляется ситуация с двумя вариантами. Шансы зависят от твоего состояния и удачи, некоторые варианты занимают слот. Если не ответить за 3 недели, вариант выберется случайно. Бывают и рискованные предложения с деньгами.</li>
+  ${STATS_URL?"<li><b>Статистика:</b> после конца игры результат отправляется в общую статистику. Имя показывается только с галочкой на стартовом экране.</li>":""}
   <li><b>Реальность:</b> в игре, как и в реальности, защищаются всего около 11% аспирантов.</li>
   </ul></div>
   <div class="grid"><button onclick="S.stage='start';save();render()">◀ Назад</button><button class="big c" onclick="startGame()">▶ НАЧАТЬ ИГРУ</button></div>`;return}
@@ -1005,9 +1050,10 @@ function render(){
   app.innerHTML=`<h1>${ov.win?"🏆 ":"💀 "}${ov.t}</h1><div class="card"><canvas id="scene"></canvas>${ek==="E_mustache"?'<div class="mcap">БОЛЬШИЕ УСЫ СМОТРЯТ</div>':""}<p>${endText(ek)}</p>
   <div class="chips"><span class="chip">📑 статьи ${S.pubs}/3</span><span class="chip">📄 главы ${Math.min(5,Math.floor(S.diss/20))}/5</span><span class="chip">📝 экзамены ${S.exams.phil+S.exams.eng+S.exams.spec}/3</span><span class="chip">⏱ ${Math.floor(S.m/12)} г. ${S.m%12} мес.</span></div></div>
   ${zachHTML()}
-  <button class="big c" style="width:100%" onclick="reset()">↺ Играть заново</button>`;
+  <button class="big c" style="width:100%" onclick="reset()">↺ Играть заново</button>
+  ${STATS_URL?`<div class="card" id="gstats" style="margin-top:12px"><h2>📊 Статистика игроков</h2><div id="gsbody">Загружаю статистику…</div></div>`:""}`;
   drawScene("scene",ek);
-  drawAvatar("zphoto",S.g,ov.win?90:30,S.alc,S.paris,S.book,S.married);return}
+  drawAvatar("zphoto",S.g,ov.win?90:30,S.alc,S.paris,S.book,S.married);statsFlow();return}
  const T={work:"🔬 Лаба",study:"📚 Учёба",job:"💼 Работа",life:"🏠 Жизнь"};
  let h=`<h1>🎓 ${TITLE}</h1>
  <canvas id="scene" style="margin-bottom:4px"></canvas><div class="top" style="margin-bottom:10px"><span>📍 ${PLACE[S.scene]||"ГЗ"}</span></div>
